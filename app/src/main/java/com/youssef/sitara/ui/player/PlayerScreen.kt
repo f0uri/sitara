@@ -132,7 +132,7 @@ fun PlayerScreen(
             )
             Text(
                 text = when (val current = state) {
-                    is PlayerUiState.Native -> current.title.ifBlank { current.stream.site.displayName }
+                    is PlayerUiState.Native -> current.title.ifBlank { stringResource(R.string.app_name) }
                     is PlayerUiState.Fallback -> current.title.ifBlank { stringResource(R.string.player_title) }
                     else -> stringResource(R.string.player_title)
                 },
@@ -142,7 +142,6 @@ fun PlayerScreen(
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
-            SourceChip(native = state is PlayerUiState.Native)
             Icon(
                 imageVector = Icons.Filled.OpenInBrowser,
                 contentDescription = stringResource(R.string.open_in_browser),
@@ -184,6 +183,7 @@ fun PlayerScreen(
                     onEnded = { playNext() },
                     onBack = onBack,
                     onFallback = { reason -> viewModel.useProviderPlayer(reason) },
+                    hasNext = viewModel.nextRef() != null,
                 )
                 is PlayerUiState.Fallback -> {
                     if (browserMode) {
@@ -221,22 +221,6 @@ fun PlayerScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp)
         )
     }
-}
-
-/** Which player is on screen, always visible: "native" or "via AdultEmbed". */
-@Composable
-private fun SourceChip(native: Boolean) {
-    val colors = sitaraColors()
-    Text(
-        text = stringResource(if (native) R.string.player_native else R.string.player_via_provider),
-        color = if (native) colors.on else colors.mute,
-        fontSize = 10.sp,
-        fontFamily = IosFonts,
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(colors.fill)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-    )
 }
 
 @Composable

@@ -12,6 +12,8 @@ import kotlinx.coroutines.launch
 
 data class HomeUiState(
     val loading: Boolean = true,
+    /** True only while a pull-to-refresh is in flight, so the indicator is never left spinning. */
+    val refreshing: Boolean = false,
     val rows: HomeRows = HomeRows(),
     val error: Boolean = false,
     val updateVersion: String? = null,
@@ -23,25 +25,47 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
     private var started = false
+    private var busy = false
 
-    fun start() {
-        if (started) return
-        started = true
-        load()
-        checkUpdateSilently()
+    /**
+     * Every entry to the screen fetches again: opening the app, coming back from the background,
+     * and returning from the player. The list already on screen stays there until the new one
+     * arrives, so nothing blanks and no spinner covers content he can already see.
+     */
+    fun onEnter() {
+        if (!started) {
+            started = true
+            load(first = true)
+            checkUpdateSilently()
+        } else {
+            load(first = false)
+        }
     }
 
-    fun load() {
+    /** A pull on the list: the same fetch, with the pull indicator on. */
+    fun refresh() {
+        if (busy) return
+        _state.value = _state.value.copy(refreshing = true)
+        load(first = false)
+    }
+
+    fun load(first: Boolean = false) {
+        if (busy) return
+        busy = true
         viewModelScope.launch {
-            _state.value = _state.value.copy(loading = true, error = false)
+            val had = _state.value.rows != HomeRows()
+            if (!had) _state.value = _state.value.copy(loading = true, error = false)
             val rows = runCatching {
                 container.repository.home(BrowseQuery.ORIENTATION_ALL)
             }.getOrNull()
             _state.value = _state.value.copy(
                 loading = false,
-                rows = rows ?: HomeRows(),
-                error = rows == null,
+                // A failed refresh keeps what is on screen; only a first load can show nothing.
+                rows = rows ?: _state.value.rows,
+                error = rows == null && !had,
+                refreshing = false,
             )
+            busy = false
         }
     }
 

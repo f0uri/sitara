@@ -1,5 +1,16 @@
 package com.youssef.sitara.ui.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -46,6 +57,7 @@ import com.youssef.sitara.ui.theme.SitaraLoading
 import com.youssef.sitara.ui.theme.sitaraColors
 import com.youssef.sitara.ui.theme.tapClickable
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     container: AppContainer,
@@ -58,10 +70,37 @@ fun HomeScreen(
         factory = viewModelFactory { initializer { HomeViewModel(container) } }
     )
     val state by viewModel.state.collectAsState()
-    LaunchedEffect(Unit) { viewModel.start() }
+    LaunchedEffect(Unit) { viewModel.onEnter() }
+
+    // Coming back from the background refreshes too, quietly: what is on screen stays until the
+    // new list is ready.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refresh()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
 
     val colors = sitaraColors()
+    var confirmed by remember { mutableStateOf(false) }
+    var wasRefreshing by remember { mutableStateOf(false) }
+    LaunchedEffect(state.refreshing) {
+        if (wasRefreshing && !state.refreshing) {
+            confirmed = true
+            kotlinx.coroutines.delay(1400)
+            confirmed = false
+        }
+        wasRefreshing = state.refreshing
+    }
 
+    Box(modifier = Modifier.fillMaxSize()) {
+        PullToRefreshBox(
+            isRefreshing = state.refreshing,
+            onRefresh = { viewModel.refresh() },
+            modifier = Modifier.fillMaxSize(),
+        ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 16.dp)
@@ -154,8 +193,8 @@ fun HomeScreen(
                 }
             }
             else -> {
+                catalogueSection(R.string.section_for_you, state.rows.forYou, onOpen)
                 catalogueSection(R.string.section_newest, state.rows.newest, onOpen)
-                catalogueSection(R.string.section_trending, state.rows.trending, onOpen)
                 catalogueSection(R.string.section_popular, state.rows.popular, onOpen)
             }
         }
@@ -168,6 +207,23 @@ fun HomeScreen(
                 fontSize = 11.sp,
                 fontFamily = IosFonts,
                 modifier = Modifier.padding(horizontal = 20.dp)
+            )
+        }
+    }
+        }
+
+        if (confirmed) {
+            Text(
+                text = stringResource(R.string.refresh_done),
+                color = colors.ink,
+                fontSize = 12.sp,
+                fontFamily = IosFonts,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 8.dp)
+                    .clip(CircleShape)
+                    .background(colors.fill)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             )
         }
     }

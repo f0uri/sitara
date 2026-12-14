@@ -1,5 +1,7 @@
 package com.youssef.sitara.ui.browse
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,6 +61,7 @@ import com.youssef.sitara.ui.theme.SitaraLoading
 import com.youssef.sitara.ui.theme.sitaraColors
 import com.youssef.sitara.ui.theme.tapClickable
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowseScreen(
     container: AppContainer,
@@ -158,6 +161,11 @@ fun BrowseScreen(
             }
         }
 
+        PullToRefreshBox(
+            isRefreshing = state.loading && state.videos.isNotEmpty(),
+            onRefresh = { viewModel.retry() },
+            modifier = Modifier.weight(1f),
+        ) {
         when {
             state.loading -> SitaraLoading(message = stringResource(R.string.loading_catalogue))
             state.error && state.videos.isEmpty() -> SitaraErrorState(
@@ -192,6 +200,7 @@ fun BrowseScreen(
                     }
                 }
             }
+        }
         }
     }
 

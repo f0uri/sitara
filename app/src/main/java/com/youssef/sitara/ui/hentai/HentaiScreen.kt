@@ -1,5 +1,11 @@
 package com.youssef.sitara.ui.hentai
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +54,7 @@ import com.youssef.sitara.ui.theme.tapClickable
  * The hentai tab: three rows, one per site, straight from that site's own hentai listing.
  * Tapping a card opens the app's own player on that page.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HentaiScreen(
     container: AppContainer,
@@ -59,8 +66,23 @@ fun HentaiScreen(
     val state by viewModel.state.collectAsState()
     val colors = sitaraColors()
 
-    LaunchedEffect(Unit) { viewModel.load() }
+    // Every entry reads the listings again: opening the tab, coming back from the player, and
+    // coming back from the background.
+    LaunchedEffect(Unit) { viewModel.load(refresh = true) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.load(refresh = true)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
 
+    PullToRefreshBox(
+        isRefreshing = state.refreshing,
+        onRefresh = { viewModel.load(refresh = true) },
+        modifier = Modifier.fillMaxSize(),
+    ) {
     when {
         state.loading && state.sections.isEmpty() -> SitaraLoading(message = stringResource(R.string.hentai_loading))
         state.failed -> Column(
@@ -99,15 +121,8 @@ fun HentaiScreen(
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
                 items(rows) { section ->
-                    Text(
-                        text = section.site.displayName,
-                        color = colors.ink,
-                        fontSize = 17.sp,
-                        fontFamily = IosFonts,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)
-                    )
-                    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp)) {
+                    // No site name on screen: the rows are simply more of the same list.
+                    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp)) {
                         items(section.items) { item ->
                             TubeCard(item) { onOpen(item.pageUrl) }
                         }
@@ -115,6 +130,7 @@ fun HentaiScreen(
                 }
             }
         }
+    }
     }
 }
 
