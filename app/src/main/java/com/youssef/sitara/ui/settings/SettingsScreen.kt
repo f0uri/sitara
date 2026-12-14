@@ -258,25 +258,13 @@ fun SettingsScreen(
         SitaraCard(modifier = Modifier.fillMaxWidth()) {
             Column {
                 SitaraRow(
-                    title = stringResource(R.string.settings_terms),
-                    isFirst = true,
-                    onClick = { Browser.open(context, TERMS_URL) }
-                )
-                SitaraRow(
                     title = stringResource(R.string.settings_gate_again),
-                    isFirst = false,
+                    isFirst = true,
                     onClick = { onGateReset() }
                 )
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = stringResource(R.string.settings_provider_note),
-            color = colors.mute,
-            fontSize = 11.sp,
-            fontFamily = IosFonts
-        )
     }
 }
 
@@ -291,4 +279,3 @@ private fun SectionLabel(text: String) {
     )
 }
 
-private const val TERMS_URL = "https://adultembed.com/terms/"

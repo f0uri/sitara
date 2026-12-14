@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
 import com.youssef.sitara.data.MiniPlayer
 import com.youssef.sitara.data.MiniSession
+import com.youssef.sitara.ui.common.CompactVideoCard
 import com.youssef.sitara.data.FeedQueue
 import com.youssef.sitara.data.RelatedVideo
 import com.youssef.sitara.data.api.Video
@@ -149,7 +150,8 @@ fun PlayerScreen(
     }
 
     val video by viewModel.watch.collectAsState()
-    val related = FeedQueue.relatedExcept(viewModel.ref)
+    val queueRelated = FeedQueue.relatedExcept(viewModel.ref)
+    val catalogueRelated by viewModel.related.collectAsState()
     val shareUrl = when (val current = state) {
         is PlayerUiState.Native -> current.stream.pageUrl
         is PlayerUiState.Fallback -> current.url
@@ -256,17 +258,12 @@ fun PlayerScreen(
                     },
                 )
             }
-            if (related.isNotEmpty()) {
+            // What comes next in the list he opened, then the fresh query for this video.
+            if (queueRelated.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        text = stringResource(R.string.watch_related),
-                        color = colors.ink,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFamily = IosFonts,
-                    )
+                    SectionTitle(stringResource(R.string.watch_related))
                 }
-                items(related, key = { it.ref }) { item ->
+                items(queueRelated, key = { it.ref }) { item ->
                     RelatedCard(
                         item = item,
                         onClick = {
@@ -280,8 +277,28 @@ fun PlayerScreen(
                     )
                 }
             }
+            if (catalogueRelated.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    SectionTitle(stringResource(R.string.watch_more))
+                }
+                items(catalogueRelated, key = { "v" + it.id }) { video ->
+                    CompactVideoCard(video = video, onClick = { onNext(video.id) })
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    val colors = sitaraColors()
+    Text(
+        text = text,
+        color = colors.ink,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.SemiBold,
+        fontFamily = IosFonts,
+    )
 }
 
 /** Title, the channel line, the actions and the tags: the YouTube order, adapted. */

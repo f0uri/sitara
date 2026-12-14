@@ -54,6 +54,10 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
     private val _watch = MutableStateFlow<Video?>(null)
     val watch: StateFlow<Video?> = _watch.asStateFlow()
 
+    /** The grid under the watch screen, asked for fresh each time it opens. */
+    private val _related = MutableStateFlow<List<Video>>(emptyList())
+    val related: StateFlow<List<Video>> = _related.asStateFlow()
+
     /** The reference this player is on: `id:<catalogue id>` or `tube:<page address>`. */
     var ref: String = ""
         private set
@@ -65,7 +69,11 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
         videoId = id
         pageUrl = null
         ref = FeedQueue.refForId(id)
-        viewModelScope.launch { _watch.value = container.repository.video(id) }
+        viewModelScope.launch {
+            val record = container.repository.video(id)
+            _watch.value = record
+            loadRelated(record)
+        }
         resolve()
     }
 
@@ -73,8 +81,21 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
         pageUrl = url
         videoId = 0L
         _watch.value = null
+        _related.value = emptyList()
         ref = FeedQueue.refForTube(url)
         resolve()
+    }
+
+    /**
+     * A page picked at random for each open, so the same video does not show the same grid twice.
+     * Anything already watched and the video itself are dropped by the repository.
+     */
+    private fun loadRelated(video: Video?) = viewModelScope.launch {
+        _related.value = emptyList()
+        if (video == null) return@launch
+        val page = (1..3).random()
+        _related.value = runCatching { container.repository.related(video, page) }
+            .getOrDefault(emptyList())
     }
 
     fun currentVideoId(): Long = videoId

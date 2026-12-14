@@ -130,4 +130,5 @@
     <string name="watch_share">Share</string>
     <string name="watch_related">Up next</string>
     <string name="mini_close">Close</string>
+    <string name="watch_more">More videos</string>
 </resources>

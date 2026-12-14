@@ -136,6 +136,65 @@ class CatalogueRepository(private val api: SitaraApi) {
     }
 
     /**
+     * What to put under a video he is watching. The same categories and tags first, then the same
+     * performers, minus the video itself and anything already in his history. The caller picks the
+     * page, so two visits to the same video do not show the same grid.
+     */
+    suspend fun related(video: Video, page: Int = 1, limit: Int = 24): List<Video> = coroutineScope {
+        val watched = containerHistoryIds()
+        val categories = video.categories.map { it.slug }.filter { it.isNotBlank() }.take(2)
+        val tags = video.tags.map { it.slug }.filter { it.isNotBlank() }.take(3)
+        val performers = video.performers.map { it.slug }.filter { it.isNotBlank() }.take(2)
+        val byTheme = async {
+            if (categories.isEmpty() && tags.isEmpty()) {
+                emptyList()
+            } else {
+                row(
+                    BrowseQuery(
+                        categories = categories,
+                        tags = tags,
+                        sort = BrowseQuery.SORT_POPULAR,
+                        page = page,
+                    ),
+                    watched,
+                )
+            }
+        }
+        val byPerformer = async {
+            if (performers.isEmpty()) {
+                emptyList()
+            } else {
+                row(
+                    BrowseQuery(
+                        performers = performers,
+                        sort = BrowseQuery.SORT_POPULAR,
+                        page = page,
+                    ),
+                    watched,
+                )
+            }
+        }
+        relatedPicks(byTheme.await(), byPerformer.await(), video.id, watched, limit)
+    }
+
+    companion object {
+        /**
+         * The grid's final shape: the themed results first, then the performer ones, the video he
+         * is watching and anything already watched dropped, each video once, and a hard limit.
+         */
+        fun relatedPicks(
+            byTheme: List<Video>,
+            byPerformer: List<Video>,
+            currentId: Long,
+            watched: Set<Long>,
+            limit: Int,
+        ): List<Video> = (byTheme + byPerformer)
+            .filter { it.id != currentId && it.id !in watched }
+            .distinctBy { it.id }
+            .take(limit)
+    }
+
+    /**
      * The player address for one video, asked for fresh on every play. The signed URL lives
      * about two hours and the token inside it ninety seconds, so it is never stored.
      */

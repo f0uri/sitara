@@ -31,7 +31,18 @@ class AppContainer(context: Context) {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    val api = SitaraApi(http)
+    /**
+     * The catalogue gets its own client with hard ceilings: a slow or dead provider must be
+     * skipped quietly instead of holding a screen. Tube fetches keep the longer one, because a
+     * page load is a bigger download than a JSON row.
+     */
+    private val apiHttp: OkHttpClient = http.newBuilder()
+        .connectTimeout(6, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .callTimeout(9, TimeUnit.SECONDS)
+        .build()
+
+    val api = SitaraApi(apiHttp)
 
     val repository = CatalogueRepository(api).apply {
         // The home rows hide what he has already watched, and the "for you" row is built from
