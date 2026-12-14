@@ -1,5 +1,10 @@
 # v1.4.0 build plan (working note)
 
+SHIPPED: v1.4.0 is published (versionCode 6, tag v1.4.0, asset app-release.apk, CI run
+49384764492). The card preview was cut on purpose and moves to v1.4.1; its steps are still at the
+bottom of this file. Do not push to main without a fresh versionName: the release workflow refuses
+to overwrite an existing tag.
+
 Status when this note was written: `main` has the home rework committed (`0e0353e`), not pushed.
 v1.3.1 (fullscreen fix) is published and reported. Do not push until versionCode 6 / versionName
 1.4.0 are in `app/build.gradle.kts`, or CI refuses to overwrite the v1.3.1 tag.
