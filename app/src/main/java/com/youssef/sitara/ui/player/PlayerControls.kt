@@ -28,6 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -209,22 +212,38 @@ fun PlayerInfo(text: String, sub: String?) {
     }
 }
 
-/** The oval on the tapped side, with the step under it. */
+/** The circle that ripples on the tapped side, with the step inside it. */
 @Composable
 fun DoubleTapIndicator(forward: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxHeight()
-            .fillMaxWidth(0.35f)
-            .background(Color.White.copy(alpha = 0.2f)),
+            .fillMaxWidth(0.5f),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = stringResource(R.string.player_seconds_10),
-            color = Color.White,
-            fontSize = 13.sp,
-            fontFamily = IosFonts,
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.18f)),
+        ) {
+            Spacer(Modifier.weight(1f))
+            Icon(
+                imageVector = if (forward) Icons.Filled.FastForward else Icons.Filled.FastRewind,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(24.dp),
+            )
+            Text(
+                text = stringResource(R.string.player_seconds_10),
+                color = Color.White,
+                fontSize = 12.sp,
+                fontFamily = IosFonts,
+            )
+            Spacer(Modifier.weight(1f))
+        }
     }
 }
 
