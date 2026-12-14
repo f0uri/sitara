@@ -47,6 +47,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -107,6 +112,7 @@ fun NativePlayer(
     onBack: () -> Unit,
     onFallback: (String) -> Unit,
     hasNext: Boolean,
+    onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -136,6 +142,7 @@ fun NativePlayer(
     var ladder by remember { mutableStateOf<List<QualityRow>>(emptyList()) }
     var selectedQuality by remember { mutableStateOf(-1) }
     var aspect by remember { mutableStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
+    var loop by remember { mutableStateOf(false) }
 
     val headers = stream.headers
     val player = remember(stream.masterUrl) {
@@ -532,68 +539,91 @@ fun NativePlayer(
                     modifier = Modifier.align(Alignment.Center),
                 )
 
-                Column(
+Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .align(Alignment.BottomCenter)
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    TimePill(
-                        positionMs = scrubMs ?: positionMs,
-                        durationMs = durationMs,
-                        showRemaining = showRemaining,
-                        onClick = { showRemaining = !showRemaining },
-                    )
-                    PlayerSeekBar(
-                        positionMs = positionMs,
-                        durationMs = durationMs,
-                        scrubMs = scrubMs,
-                        onScrubStart = { target ->
-                            scrubMs = target
-                            seekDelta = target - player.currentPosition
-                        },
-                        onScrub = { target ->
-                            scrubMs = target
-                            seekDelta = target - player.currentPosition
-                        },
-                        onScrubEnd = {
-                            scrubMs?.let { target ->
-                                player.seekTo(target)
-                                positionMs = target
-                            }
-                            scrubMs = null
-                        },
-                    )
+                    // Times and the scrubber, then the row of buttons.
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = clock((scrubMs ?: positionMs) / 1000),
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontFamily = IosFonts,
+                        )
+                        PlayerSeekBar(
+                            positionMs = positionMs,
+                            durationMs = durationMs,
+                            scrubMs = scrubMs,
+                            onScrubStart = { target ->
+                                scrubMs = target
+                                seekDelta = target - player.currentPosition
+                            },
+                            onScrub = { target ->
+                                scrubMs = target
+                                seekDelta = target - player.currentPosition
+                            },
+                            onScrubEnd = {
+                                scrubMs?.let { target ->
+                                    player.seekTo(target)
+                                    positionMs = target
+                                }
+                                scrubMs = null
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = if (showRemaining) {
+                                "-" + clock(
+                                    (durationMs - (scrubMs ?: positionMs)).coerceAtLeast(0L) / 1000
+                                )
+                            } else {
+                                clock(durationMs / 1000)
+                            },
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontFamily = IosFonts,
+                            modifier = Modifier.playerTap { showRemaining = !showRemaining },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         PlayerCircleButton(
-                            icon = Icons.Filled.Lock,
-                            contentDescription = R.string.player_lock,
-                            onClick = { view = view.lock() },
+                            icon = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = if (playing) R.string.player_pause else R.string.player_play,
+                            onClick = { if (player.isPlaying) player.pause() else player.play() },
                         )
                         PlayerCircleButton(
-                            icon = Icons.Filled.Speed,
-                            contentDescription = R.string.player_speed,
+                            icon = Icons.Filled.SkipNext,
+                            contentDescription = R.string.player_next,
+                            onClick = onNext,
+                            tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.35f),
+                        )
+                        Spacer(Modifier.weight(1f))
+                        PlayerCircleButton(
+                            icon = if (view.fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                            contentDescription = R.string.player_fullscreen,
                             onClick = {
-                                menu = PlayerMenu.SPEED
-                                view = view.openMenu()
-                                controlsVisible = false
+                                if (view.fullscreen) leaveFullscreen() else enterFullscreen()
                             },
                         )
                         PlayerCircleButton(
-                            icon = Icons.Filled.PictureInPictureAlt,
-                            contentDescription = R.string.player_pip,
-                            onClick = { enterPip(activity) },
-                        )
-                        PlayerCircleButton(
-                            icon = Icons.Filled.ScreenRotation,
-                            contentDescription = R.string.player_rotate,
+                            icon = Icons.Filled.Settings,
+                            contentDescription = R.string.player_settings,
                             onClick = {
-                                if (view.fullscreen) leaveFullscreen() else enterFullscreen()
+                                menu = PlayerMenu.GEAR
+                                view = view.openMenu()
+                                controlsVisible = false
                             },
                         )
                     }
@@ -665,6 +695,44 @@ fun NativePlayer(
                     )
                 }
             }
+            PlayerMenu.GEAR -> MenuShell(
+                title = stringResource(R.string.player_settings),
+                onDismiss = {
+                    menu = PlayerMenu.NONE
+                    view = view.closeMenu()
+                    controlsVisible = true
+                },
+            ) {
+                if (ladder.isNotEmpty()) {
+                    RadioRow(
+                        text = stringResource(R.string.player_quality),
+                        selected = false,
+                        onClick = { menu = PlayerMenu.QUALITY },
+                    )
+                }
+                RadioRow(
+                    text = stringResource(R.string.player_speed) + " · " +
+                        (if (speed == 1f) "1x" else speed.toString() + "x"),
+                    selected = false,
+                    onClick = { menu = PlayerMenu.SPEED },
+                )
+                RadioRow(
+                    text = stringResource(R.string.player_loop) + " · " +
+                        stringResource(if (loop) R.string.player_on else R.string.player_off),
+                    selected = loop,
+                    onClick = {
+                        loop = !loop
+                        player.repeatMode = if (loop) {
+                            Player.REPEAT_MODE_ONE
+                        } else {
+                            Player.REPEAT_MODE_OFF
+                        }
+                        menu = PlayerMenu.NONE
+                        view = view.closeMenu()
+                        controlsVisible = true
+                    },
+                )
+            }
             PlayerMenu.MORE -> MenuShell(
                 title = stringResource(R.string.player_more),
                 onDismiss = {
@@ -673,6 +741,35 @@ fun NativePlayer(
                     controlsVisible = true
                 },
             ) {
+                RadioRow(
+                    text = stringResource(R.string.player_lock),
+                    selected = false,
+                    onClick = {
+                        view = view.lock()
+                        menu = PlayerMenu.NONE
+                        controlsVisible = false
+                    },
+                )
+                RadioRow(
+                    text = stringResource(R.string.player_pip),
+                    selected = false,
+                    onClick = {
+                        menu = PlayerMenu.NONE
+                        view = view.closeMenu()
+                        controlsVisible = true
+                        enterPip(activity)
+                    },
+                )
+                RadioRow(
+                    text = stringResource(R.string.player_rotate),
+                    selected = false,
+                    onClick = {
+                        menu = PlayerMenu.NONE
+                        view = view.closeMenu()
+                        controlsVisible = true
+                        if (view.fullscreen) leaveFullscreen() else enterFullscreen()
+                    },
+                )
                 RadioRow(
                     text = stringResource(R.string.player_aspect) + " · " + aspectLabel(aspect),
                     selected = false,
@@ -723,7 +820,7 @@ fun NativePlayer(
     }
 }
 
-private enum class PlayerMenu { NONE, QUALITY, SPEED, MORE }
+private enum class PlayerMenu { NONE, QUALITY, SPEED, GEAR, MORE }
 
 private enum class PillKind { NONE, VOLUME, BRIGHTNESS }
 

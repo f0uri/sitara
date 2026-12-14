@@ -105,6 +105,12 @@
     <string name="player_fill">تمديد</string>
     <string name="player_zoom">تكبير</string>
     <string name="player_more">المزيد</string>
+    <string name="player_next">التالي</string>
+    <string name="player_fullscreen">الشاشة الكبيرة</string>
+    <string name="player_settings">إعدادات المشغّل</string>
+    <string name="player_loop">إعادة الفيديو</string>
+    <string name="player_on">خدام</string>
+    <string name="player_off">مطفي</string>
     <string name="player_rotate">تدوير الشاشة</string>
     <string name="player_pip">نافذة صغيرة</string>
     <string name="player_lock">قفل الشاشة</string>
