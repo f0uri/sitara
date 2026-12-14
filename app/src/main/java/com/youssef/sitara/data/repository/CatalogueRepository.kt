@@ -11,12 +11,10 @@ import kotlinx.coroutines.coroutineScope
 /**
  * The rows the home screen shows, plus the category strip.
  *
- * [forYou] is built from the last video he watched: its own categories and performers, minus
- * everything he has already seen. [watched] is the set every row was filtered against, kept so
- * the screen can tell a genuinely short row from a filtered one.
+ * One source's order, page after page, with everything he has already watched dropped. That is a
+ * filter, never a reorder: what is left keeps the order the source gave it.
  */
 data class HomeRows(
-    val forYou: List<Video> = emptyList(),
     val newest: List<Video> = emptyList(),
     val categories: List<Term> = emptyList(),
 )
@@ -69,10 +67,8 @@ class CatalogueRepository(private val api: SitaraApi) {
         val newest = async {
             row(BrowseQuery(orientation = orientation, sort = BrowseQuery.SORT_NEWEST, page = page), watched)
         }
-        val forYou = async { forYouRow(watched, orientation) }
         val categories = async { runCatching { api.metadata().categories }.getOrDefault(emptyList()) }
         HomeRows(
-            forYou = forYou.await(),
             newest = newest.await(),
             categories = categories.await(),
         )
@@ -82,44 +78,6 @@ class CatalogueRepository(private val api: SitaraApi) {
     var historyIds: () -> Set<Long> = { emptySet() }
 
     private fun containerHistoryIds(): Set<Long> = runCatching { historyIds() }.getOrDefault(emptySet())
-
-    /**
-     * "مزيان ليك": what the last video he watched is made of, minus what he has watched.
-     * Its first category and first performer are the two signals, in that order, because a
-     * category returns a page worth of results where a performer often does not.
-     */
-    private suspend fun forYouRow(watched: Set<Long>, orientation: String): List<Video> {
-        val last = historyIds().let { ids -> runCatching { ids }.getOrDefault(emptySet()) }
-        if (last.isEmpty()) return emptyList()
-        val seed = runCatching { api.video(historySeedId()) }.getOrNull() ?: return emptyList()
-        val collected = LinkedHashMap<Long, Video>()
-        val category = seed.categories.firstOrNull()?.slug
-        if (category != null) {
-            val query = BrowseQuery(
-                orientation = orientation,
-                categories = listOf(category),
-                sort = BrowseQuery.SORT_POPULAR,
-            )
-            runCatching { api.browse(query.copy(pageSize = 18)) }.getOrNull()
-                ?.results?.forEach { if (it.id !in watched) collected[it.id] = it }
-        }
-        if (collected.size < ROW_FLOOR) {
-            val performer = seed.performers.firstOrNull()?.name
-            if (!performer.isNullOrBlank()) {
-                val query = BrowseQuery(
-                    orientation = orientation,
-                    search = performer,
-                    sort = BrowseQuery.SORT_POPULAR,
-                )
-                runCatching { api.browse(query.copy(pageSize = 18)) }.getOrNull()
-                    ?.results?.forEach { if (it.id !in watched) collected[it.id] = it }
-            }
-        }
-        return collected.values.take(18)
-    }
-
-    /** The id of the video the "for you" row is built from: the newest entry in the history. */
-    var historySeedId: () -> Long = { 0L }
 
     /** One row: fresh, filtered against the history, topped up to [ROW_FLOOR]. */
     private suspend fun row(query: BrowseQuery, watched: Set<Long>): List<Video> {
@@ -136,59 +94,47 @@ class CatalogueRepository(private val api: SitaraApi) {
     }
 
     /**
-     * What to put under a video he is watching. The same categories and tags first, then the same
-     * performers, minus the video itself and anything already in his history. The caller picks the
-     * page, so two visits to the same video do not show the same grid.
+     * What to put under a video he is watching: one query, the strongest signal that video has,
+     * taken in the source's own order. The performer is the strongest signal, then the category,
+     * then a tag. The caller picks the page, so two visits to the same video differ.
      */
-    suspend fun related(video: Video, page: Int = 1, limit: Int = 24): List<Video> = coroutineScope {
+    suspend fun related(video: Video, page: Int = 1, limit: Int = 24): List<Video> {
         val watched = containerHistoryIds()
-        val categories = video.categories.map { it.slug }.filter { it.isNotBlank() }.take(2)
-        val tags = video.tags.map { it.slug }.filter { it.isNotBlank() }.take(3)
-        val performers = video.performers.map { it.slug }.filter { it.isNotBlank() }.take(2)
-        val byTheme = async {
-            if (categories.isEmpty() && tags.isEmpty()) {
-                emptyList()
-            } else {
-                row(
-                    BrowseQuery(
-                        categories = categories,
-                        tags = tags,
-                        sort = BrowseQuery.SORT_POPULAR,
-                        page = page,
-                    ),
-                    watched,
-                )
-            }
+        val performer = video.performers.map { it.slug }.firstOrNull { it.isNotBlank() }
+        val category = video.categories.map { it.slug }.firstOrNull { it.isNotBlank() }
+        val tag = video.tags.map { it.slug }.firstOrNull { it.isNotBlank() }
+        val query = when {
+            performer != null -> BrowseQuery(
+                performers = listOf(performer),
+                sort = BrowseQuery.SORT_POPULAR,
+                page = page,
+            )
+            category != null -> BrowseQuery(
+                categories = listOf(category),
+                sort = BrowseQuery.SORT_POPULAR,
+                page = page,
+            )
+            tag != null -> BrowseQuery(
+                tags = listOf(tag),
+                sort = BrowseQuery.SORT_POPULAR,
+                page = page,
+            )
+            else -> return emptyList()
         }
-        val byPerformer = async {
-            if (performers.isEmpty()) {
-                emptyList()
-            } else {
-                row(
-                    BrowseQuery(
-                        performers = performers,
-                        sort = BrowseQuery.SORT_POPULAR,
-                        page = page,
-                    ),
-                    watched,
-                )
-            }
-        }
-        relatedPicks(byTheme.await(), byPerformer.await(), video.id, watched, limit)
+        return relatedPicks(row(query, watched), video.id, watched, limit)
     }
 
     companion object {
         /**
-         * The grid's final shape: the themed results first, then the performer ones, the video he
-         * is watching and anything already watched dropped, each video once, and a hard limit.
+         * The grid's final shape: one source's order kept as it came, the video he is watching and
+         * anything already watched dropped, each video once, and a hard limit.
          */
         fun relatedPicks(
-            byTheme: List<Video>,
-            byPerformer: List<Video>,
+            results: List<Video>,
             currentId: Long,
             watched: Set<Long>,
             limit: Int,
-        ): List<Video> = (byTheme + byPerformer)
+        ): List<Video> = results
             .filter { it.id != currentId && it.id !in watched }
             .distinctBy { it.id }
             .take(limit)

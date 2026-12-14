@@ -48,7 +48,6 @@ class AppContainer(context: Context) {
         // The home rows hide what he has already watched, and the "for you" row is built from
         // the last thing he watched. Both read the library, never a copy of it.
         historyIds = { library.history().map { it.id }.toSet() }
-        historySeedId = { library.history().firstOrNull()?.id ?: 0L }
     }
 
     /** Reads a tube page and returns the stream it serves, on every play. */

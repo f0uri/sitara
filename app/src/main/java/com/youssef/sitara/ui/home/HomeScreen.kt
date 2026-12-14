@@ -108,10 +108,8 @@ fun HomeScreen(
         wasRefreshing = state.refreshing
     }
 
-    // "مزيان ليك" first, then the newest: one list, no duplicates.
-    val items = remember(state.rows) {
-        (state.rows.forYou + state.rows.newest).distinctBy { it.id }
-    }
+    // One source's order, kept as it came.
+    val items = remember(state.rows) { state.rows.newest }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
