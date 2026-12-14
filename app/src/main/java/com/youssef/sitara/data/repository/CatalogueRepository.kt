@@ -8,10 +8,16 @@ import com.youssef.sitara.data.api.VideoPage
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
-/** The three rows the home screen shows, plus the category strip. */
+/**
+ * The rows the home screen shows, plus the category strip.
+ *
+ * [forYou] is built from the last video he watched: its own categories and performers, minus
+ * everything he has already seen. [watched] is the set every row was filtered against, kept so
+ * the screen can tell a genuinely short row from a filtered one.
+ */
 data class HomeRows(
+    val forYou: List<Video> = emptyList(),
     val newest: List<Video> = emptyList(),
-    val trending: List<Video> = emptyList(),
     val popular: List<Video> = emptyList(),
     val categories: List<Term> = emptyList(),
 )
@@ -32,6 +38,9 @@ data class PlayTarget(val url: String, val signed: Boolean)
  */
 class CatalogueRepository(private val api: SitaraApi) {
 
+    /** A row shorter than this is topped up from the next page rather than shown as a stub. */
+    private val ROW_FLOOR = 12
+
     private val lock = Any()
     private val pages = HashMap<String, VideoPage>()
 
@@ -46,24 +55,83 @@ class CatalogueRepository(private val api: SitaraApi) {
     }
 
     /**
-     * The home rows. Each row is fetched independently and a row that fails is simply empty,
-     * so one slow or refused call never blanks the whole screen.
+     * The home rows, always fetched fresh: nothing here comes from the page cache, because the
+     * first thing he sees after opening the app must be what the provider has now.
+     *
+     * Every row is filtered against the watch history and then topped up from a second page of
+     * the same query until it has [ROW_FLOOR] items, so hiding what he has seen never leaves a
+     * stub row. A row that fails is simply empty; one slow call never blanks the screen.
      */
     suspend fun home(orientation: String = BrowseQuery.ORIENTATION_ALL): HomeRows = coroutineScope {
-        val newest = async { row(BrowseQuery(orientation = orientation, sort = BrowseQuery.SORT_NEWEST)) }
-        val trending = async { row(BrowseQuery(orientation = orientation, sort = BrowseQuery.SORT_TRENDING)) }
-        val popular = async { row(BrowseQuery(orientation = orientation, sort = BrowseQuery.SORT_POPULAR)) }
+        val watched = containerHistoryIds()
+        val newest = async { row(BrowseQuery(orientation = orientation, sort = BrowseQuery.SORT_NEWEST), watched) }
+        val popular = async { row(BrowseQuery(orientation = orientation, sort = BrowseQuery.SORT_POPULAR), watched) }
+        val forYou = async { forYouRow(watched, orientation) }
         val categories = async { runCatching { api.metadata().categories }.getOrDefault(emptyList()) }
         HomeRows(
+            forYou = forYou.await(),
             newest = newest.await(),
-            trending = trending.await(),
             popular = popular.await(),
             categories = categories.await(),
         )
     }
 
-    private suspend fun row(query: BrowseQuery): List<Video> =
-        runCatching { api.browse(query.copy(pageSize = 18)).results }.getOrDefault(emptyList())
+    /** Filled by the container before the first call: the ids already in the history. */
+    var historyIds: () -> Set<Long> = { emptySet() }
+
+    private fun containerHistoryIds(): Set<Long> = runCatching { historyIds() }.getOrDefault(emptySet())
+
+    /**
+     * "مزيان ليك": what the last video he watched is made of, minus what he has watched.
+     * Its first category and first performer are the two signals, in that order, because a
+     * category returns a page worth of results where a performer often does not.
+     */
+    private suspend fun forYouRow(watched: Set<Long>, orientation: String): List<Video> {
+        val last = historyIds().let { ids -> runCatching { ids }.getOrDefault(emptySet()) }
+        if (last.isEmpty()) return emptyList()
+        val seed = runCatching { api.video(historySeedId()) }.getOrNull() ?: return emptyList()
+        val collected = LinkedHashMap<Long, Video>()
+        val category = seed.categories.firstOrNull()?.slug
+        if (category != null) {
+            val query = BrowseQuery(
+                orientation = orientation,
+                categories = listOf(category),
+                sort = BrowseQuery.SORT_POPULAR,
+            )
+            runCatching { api.browse(query.copy(pageSize = 18)) }.getOrNull()
+                ?.results?.forEach { if (it.id !in watched) collected[it.id] = it }
+        }
+        if (collected.size < ROW_FLOOR) {
+            val performer = seed.performers.firstOrNull()?.name
+            if (!performer.isNullOrBlank()) {
+                val query = BrowseQuery(
+                    orientation = orientation,
+                    search = performer,
+                    sort = BrowseQuery.SORT_POPULAR,
+                )
+                runCatching { api.browse(query.copy(pageSize = 18)) }.getOrNull()
+                    ?.results?.forEach { if (it.id !in watched) collected[it.id] = it }
+            }
+        }
+        return collected.values.take(18)
+    }
+
+    /** The id of the video the "for you" row is built from: the newest entry in the history. */
+    var historySeedId: () -> Long = { 0L }
+
+    /** One row: fresh, filtered against the history, topped up to [ROW_FLOOR]. */
+    private suspend fun row(query: BrowseQuery, watched: Set<Long>): List<Video> {
+        val first = runCatching { api.browse(query.copy(pageSize = 18)) }.getOrNull() ?: return emptyList()
+        val kept = first.results.filterNot { it.id in watched }.toMutableList()
+        var next = first.next
+        while (kept.size < ROW_FLOOR && next != null) {
+            val more = runCatching { api.browse(query.copy(page = query.page + 1, pageSize = 18)) }
+                .getOrNull() ?: break
+            kept += more.results.filterNot { it.id in watched }
+            next = more.next
+        }
+        return kept
+    }
 
     /**
      * The player address for one video, asked for fresh on every play. The signed URL lives

@@ -105,4 +105,5 @@
     <string name="hentai_loading">جارٍ تحميل القائمة</string>
     <string name="hentai_empty">لا شيء في هذه القائمة الآن</string>
     <string name="hentai_error">تعذّر تحميل القائمة. تحقّق من الاتصال ثم أعد المحاولة.</string>
+    <string name="section_for_you">مزيان ليك</string>
 </resources>

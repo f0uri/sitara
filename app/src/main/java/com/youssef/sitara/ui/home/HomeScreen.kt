@@ -58,7 +58,7 @@ fun HomeScreen(
         factory = viewModelFactory { initializer { HomeViewModel(container) } }
     )
     val state by viewModel.state.collectAsState()
-    LaunchedEffect(Unit) { viewModel.start() }
+    LaunchedEffect(Unit) { viewModel.onEnter() }
 
     val colors = sitaraColors()
 
@@ -154,8 +154,8 @@ fun HomeScreen(
                 }
             }
             else -> {
+                catalogueSection(R.string.section_for_you, state.rows.forYou, onOpen)
                 catalogueSection(R.string.section_newest, state.rows.newest, onOpen)
-                catalogueSection(R.string.section_trending, state.rows.trending, onOpen)
                 catalogueSection(R.string.section_popular, state.rows.popular, onOpen)
             }
         }
