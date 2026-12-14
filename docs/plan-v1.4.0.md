@@ -20,6 +20,13 @@ v1.3.1 (fullscreen fix) is published and reported. Do not push until versionCode
   feed, "الأكثر مشاهدة" row removed from `CatalogueRepository` and from the UI, fixed header with
   the category strip, quiet resume refresh, rotation kept.
 
+## State at 20:16 (branch v1.4.0-wip, commit e907e92)
+Done and compiling: home vertical + most-watched row gone, three-column browse grid with the
+compact card, YouTube-style player with edge swipes, mini-player, watch page (title, views, action
+row, queue as a three-column grid), tab icons in the nav family. Lint 0 errors, 52 unit tests pass.
+
+Only the card preview is left, then the release steps below. Nothing is device-tested.
+
 ## To do, in order
 1. Player controls: DONE except the edge swipes.
    - done: top row (back, title, overflow), bottom times + scrubber row and the button row
@@ -39,11 +46,18 @@ v1.3.1 (fullscreen fix) is published and reported. Do not push until versionCode
    (channel + views + verified badge), two-line title, category chips row, 3-dot overflow.
 5. Chip icons: عربي and هنتاي vectors in Sitara's style. Main has files being designed; if they have
    not arrived, draw our own and say so in the report.
-6. Card preview: after 400-600ms dwell or long-press, muted inline clip, one at a time, cancelled on
-   scroll away, one reused ExoPlayer instance, Wi-Fi only by default with a mobile-data opt-in in
-   settings. Report it as the most likely thing to stutter or heat a MediaTek phone.
+6. Card preview, the only feature left:
+   - `SettingsStore`: add `previewEnabled` (default true) and `previewOnWifiOnly` (default true) with
+     their keys, and two switches in the settings screen next to the player rows.
+   - Gate: enabled, and either Wi-Fi or the opt-in is on. Check with ConnectivityManager.
+   - Feed page (`FeedScreen.kt`, the private `FeedPage`): dwell timer of 500ms on the current page
+     only, cancelled when the page changes or the user scrolls; long-press starts it immediately.
+   - Resolve with `container.tube.resolve(pageUrl)` (suspend), then play muted in place of the
+     thumbnail with one reused ExoPlayer, released when the page changes. One preview at a time.
+   - If anything in it misbehaves on the phone, it is the first thing to cut: say so in the release
+     note so he knows what to turn off if the app gets warm.
 7. Bump to versionCode 6 / versionName 1.4.0, check the bump actually landed, run tests + lint,
-   push, watch CI, verify the published asset the usual way.
+   merge v1.4.0-wip to main and push, watch CI, verify the published asset the usual way.
 
 ## Standing constraints
 - No source names, no "AI" wording, no "native/via AdultEmbed" chip on any visible surface.
