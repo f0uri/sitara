@@ -4,24 +4,31 @@ Status when this note was written: `main` has the home rework committed (`0e0353
 v1.3.1 (fullscreen fix) is published and reported. Do not push until versionCode 6 / versionName
 1.4.0 are in `app/build.gradle.kts`, or CI refuses to overwrite the v1.3.1 tag.
 
+## Decisions from main (19:50)
+- Gestures: vertical drag stays brightness (left half) / volume (right half). Fullscreen is entered
+  by a quick upward swipe from the bottom edge of the video and left by a downward swipe from the
+  top edge. Do not move brightness and volume to the outer edges.
+- No mock renders. Only real renders are acceptable, and this box cannot make one (no layoutlib, no
+  emulator, no Robolectric screenshot setup). Send the APK instead.
+- Push every step to the `v1.4.0-wip` branch, not main (a main push runs the release workflow and it
+  refuses to overwrite the v1.3.1 tag). Merge to main only with the version bumped.
+- Tab icons: solid silhouettes in the bottom-nav family, ain for عربي, sparkle for هنتاي, accent
+  tint as the selected state; the nav play mark is now solid too (ic_tab_feed.xml).
+
 ## Done
 - Home: vertical `VerticalPager`, one video per screen, `ui/common/VideoPageCard.kt` shared with the
   feed, "الأكثر مشاهدة" row removed from `CatalogueRepository` and from the UI, fixed header with
   the category strip, quiet resume refresh, rotation kept.
 
 ## To do, in order
-1. Player controls, YouTube layout (`NativePlayer.kt` overlay block, ~line 480-605):
-   - top row: back, title (one line), overflow; bottom row: play/pause, next, elapsed, thin scrubber,
-     total, fullscreen, gear.
-   - gear opens a menu with quality / speed / loop. Lock, PiP, rotate and aspect move into the
-     overflow menu; the old four-button row goes away.
-   - auto-hide after ~3.5s of no input, any tap shows again; menus keep controls hidden.
-   - double-tap left/right = ±10s with a circular ripple (replaces the flat `DoubleTapIndicator`
-     oval); horizontal drag scrubs; vertical drag on the left half is brightness, right half volume
-     (`VerticalPill` already exists).
-   - swipe up = fullscreen, swipe down = leave fullscreen, through `PlayerViewState`.
-   - all of it still goes through `PlayerViewState.onBack()` so the v1.3.1 fix is preserved; extend
-     `PlayerViewStateTest` for the loop and menu states.
+1. Player controls: DONE except the edge swipes.
+   - done: top row (back, title, overflow), bottom times + scrubber row and the button row
+     (play/pause, next, fullscreen, gear), gear menu with quality/speed/loop, lock + PiP + rotate +
+     aspect in the overflow, auto-hide ~4s, circular double-tap ripple.
+   - left: edge swipes. Bottom-edge upward swipe enters fullscreen, top-edge downward swipe leaves
+     it, both through `PlayerViewState`. The drag handler in `NativePlayer.kt` (~line 358) already
+     decides horizontal vs vertical; add an edge zone check there before the brightness/volume
+     branch, and leave brightness/volume untouched in the middle. Extend `PlayerViewStateTest`.
 2. Mini-player: in-app overlay only (main confirmed: no foreground service, no notification, dying
    when backgrounded is fine). One shared `ExoPlayer` owner in the activity-scoped container; a
    small window that can be dragged, tapped to reopen, dismissed.
