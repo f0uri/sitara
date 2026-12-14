@@ -4,6 +4,7 @@ import android.content.Context
 import com.youssef.sitara.data.api.SitaraApi
 import com.youssef.sitara.data.repository.CatalogueRepository
 import com.youssef.sitara.data.store.LibraryStore
+import com.youssef.sitara.data.store.HomeCache
 import com.youssef.sitara.data.store.ProgressStore
 import com.youssef.sitara.data.store.SettingsStore
 import com.youssef.sitara.data.feed.FeedRepository
@@ -25,6 +26,9 @@ class AppContainer(context: Context) {
 
     /** Resume positions and the playback speed he last chose. */
     val progress = ProgressStore(context)
+
+    /** The home's first page on disk, so a cold open is never a blank screen. */
+    val homeCache = HomeCache(context)
 
     val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)

@@ -41,6 +41,16 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     fun onEnter() {
         if (!started) {
             started = true
+            // Paint the last first page straight away, then ask the network behind it.
+            container.homeCache.read()?.let { cached ->
+                if (cached.newest.isNotEmpty()) {
+                    _state.value = _state.value.copy(
+                        loading = false,
+                        rows = cached,
+                        items = cached.newest,
+                    )
+                }
+            }
             load(first = true)
             checkUpdateSilently()
         } else {
@@ -100,6 +110,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 page <= 1 -> fresh
                 else -> (_state.value.items + fresh).distinctBy { it.id }
             }
+            if (rows != null && page <= 1) container.homeCache.write(rows)
             _state.value = _state.value.copy(
                 loading = false,
                 // A failed refresh keeps what is on screen; only a first load can show nothing.

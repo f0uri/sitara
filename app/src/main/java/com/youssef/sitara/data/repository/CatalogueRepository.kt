@@ -14,6 +14,7 @@ import kotlinx.coroutines.coroutineScope
  * One source's order, page after page, with everything he has already watched dropped. That is a
  * filter, never a reorder: what is left keeps the order the source gave it.
  */
+@kotlinx.serialization.Serializable
 data class HomeRows(
     val newest: List<Video> = emptyList(),
     val categories: List<Term> = emptyList(),
