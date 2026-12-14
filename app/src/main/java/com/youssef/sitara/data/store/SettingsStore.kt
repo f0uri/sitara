@@ -1,0 +1,75 @@
+package com.youssef.sitara.data.store
+
+import android.content.Context
+import com.youssef.sitara.util.LocaleHelper
+
+/**
+ * Everything the app remembers about how it should behave. All of it is a preference, none
+ * of it is a record of what he watched.
+ */
+class SettingsStore(context: Context) {
+
+    private val prefs = context.applicationContext
+        .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** The 18+ confirmation. Nothing renders before this is true. */
+    var gateAccepted: Boolean
+        get() = prefs.getBoolean(KEY_GATE, false)
+        set(value) = prefs.edit().putBoolean(KEY_GATE, value).apply()
+
+    /** "system", "light" or "dark". */
+    var theme: String
+        get() = prefs.getString(KEY_THEME, THEME_SYSTEM) ?: THEME_SYSTEM
+        set(value) = prefs.edit().putString(KEY_THEME, value).apply()
+
+    /**
+     * Discreet mode, on by default: the window refuses screenshots and the recent-apps
+     * thumbnail shows the app's background instead of what is on screen.
+     */
+    var discreetMode: Boolean
+        get() = prefs.getBoolean(KEY_DISCREET, true)
+        set(value) = prefs.edit().putBoolean(KEY_DISCREET, value).apply()
+
+    /** When true the launcher shows the neutral label instead of ستارة. */
+    var neutralLabel: Boolean
+        get() = prefs.getBoolean(KEY_NEUTRAL_LABEL, false)
+        set(value) = prefs.edit().putBoolean(KEY_NEUTRAL_LABEL, value).apply()
+
+    /**
+     * Play in the phone's browser instead of inside the app. Remembered on purpose: it is the
+     * fallback for devices whose WebView cannot show the picture, and having to choose it on
+     * every play would be its own bug.
+     */
+    var openInBrowser: Boolean
+        get() = prefs.getBoolean(KEY_OPEN_IN_BROWSER, false)
+        set(value) = prefs.edit().putBoolean(KEY_OPEN_IN_BROWSER, value).apply()
+
+    var language: String
+        get() = prefs.getString(LocaleHelper.KEY_LANGUAGE, LocaleHelper.DEFAULT_LANGUAGE)
+            ?: LocaleHelper.DEFAULT_LANGUAGE
+        set(value) = prefs.edit().putString(LocaleHelper.KEY_LANGUAGE, value).apply()
+
+    var lastUpdateCheck: Long
+        get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, value).apply()
+
+    var lastUpdateSeen: String?
+        get() = prefs.getString(KEY_LAST_UPDATE_SEEN, null)
+        set(value) = prefs.edit().putString(KEY_LAST_UPDATE_SEEN, value).apply()
+
+    companion object {
+        const val PREFS = "sitara_settings"
+
+        const val THEME_SYSTEM = "system"
+        const val THEME_LIGHT = "light"
+        const val THEME_DARK = "dark"
+
+        private const val KEY_GATE = "gate_accepted"
+        private const val KEY_THEME = "theme"
+        private const val KEY_DISCREET = "discreet_mode"
+        private const val KEY_NEUTRAL_LABEL = "neutral_label"
+        private const val KEY_OPEN_IN_BROWSER = "open_in_browser"
+        private const val KEY_LAST_UPDATE_CHECK = "last_update_check"
+        private const val KEY_LAST_UPDATE_SEEN = "last_update_seen"
+    }
+}

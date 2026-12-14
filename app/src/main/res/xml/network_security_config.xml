@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Stated rather than inherited:
+    - Cleartext HTTP is refused everywhere. The catalogue API, the provider's player page and
+      GitHub are all https.
+    - Only the system trust store is trusted, so a user-installed CA cannot read the traffic.
+    - No certificate pinning: the player's hosts and their CDNs rotate certificates, and a stale
+      pin would break playback instead of protecting it.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
