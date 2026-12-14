@@ -362,12 +362,24 @@ fun NativePlayer(
                     var startVolume = 0
                     var startBrightness = 0.5f
                     var right = false
+                    // 1 = the bottom edge (swipe up to go fullscreen), -1 = the top edge (swipe
+                    // down to come back). The middle keeps brightness and volume.
+                    var edgeZone = 0
+                    var edgeSwipe = false
+                    var lastY = 0f
                     detectDragGestures(
                         onDragStart = { offset ->
                             decided = false
                             horizontal = false
                             startX = offset.x
                             startY = offset.y
+                            lastY = offset.y
+                            edgeSwipe = false
+                            edgeZone = when {
+                                offset.y > size.height * 0.85f -> 1
+                                offset.y < size.height * 0.15f -> -1
+                                else -> 0
+                            }
                             right = offset.x > size.width / 2f
                             startPosition = player.currentPosition
                             startVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
@@ -376,6 +388,16 @@ fun NativePlayer(
                         },
                         onDrag = { change, _ ->
                             change.consume()
+                            lastY = change.position.y
+                            if (!decided && edgeZone != 0) {
+                                val dyTotal = startY - change.position.y
+                                if (kotlin.math.abs(dyTotal) > kotlin.math.abs(change.position.x - startX) &&
+                                    kotlin.math.abs(dyTotal) > 24f
+                                ) {
+                                    decided = true
+                                    edgeSwipe = true
+                                }
+                            }
                             if (!decided) {
                                 decided = true
                                 horizontal = kotlin.math.abs(change.position.x - startX) >
@@ -387,7 +409,7 @@ fun NativePlayer(
                                 val target = (startPosition + delta).coerceIn(0L, total)
                                 scrubMs = target
                                 seekDelta = delta
-                            } else {
+                            } else if (!edgeSwipe) {
                                 val dy = startY - change.position.y
                                 if (right) {
                                     val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
@@ -410,6 +432,15 @@ fun NativePlayer(
                             }
                         },
                         onDragEnd = {
+                            if (edgeSwipe) {
+                                val dy = startY - lastY
+                                if (edgeZone == 1 && dy > 56f) {
+                                    enterFullscreen()
+                                } else if (edgeZone == -1 && dy < -56f && view.fullscreen) {
+                                    leaveFullscreen()
+                                }
+                                edgeSwipe = false
+                            }
                             if (horizontal) {
                                 scrubMs?.let { target ->
                                     player.seekTo(target)
