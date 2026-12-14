@@ -44,6 +44,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import com.youssef.sitara.ui.common.CompactVideoCard
 import com.youssef.sitara.R
 import com.youssef.sitara.data.AppContainer
 import com.youssef.sitara.data.FeedQueue
@@ -201,7 +205,6 @@ fun HomeScreen(
                         onRetry = { viewModel.load() },
                     )
                     else -> {
-                        val pager = rememberPagerState(pageCount = { items.size })
                         LaunchedEffect(items) {
                             FeedQueue.set(
                                 refs = items.map { FeedQueue.refForId(it.id) },
@@ -216,17 +219,21 @@ fun HomeScreen(
                                 },
                             )
                         }
-                        VerticalPager(
-                            state = pager,
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(3),
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 4.dp,
+                                bottom = 24.dp,
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
                             modifier = Modifier.fillMaxSize(),
-                            beyondViewportPageCount = 1,
-                        ) { page ->
-                            items.getOrNull(page)?.let { video ->
-                                VideoPageCard(
-                                    title = video.title,
-                                    thumbnail = video.thumbnail,
-                                    meta = video.studioName,
-                                    durationSeconds = video.durationSeconds.toInt(),
+                        ) {
+                            items(items, key = { it.id }) { video ->
+                                CompactVideoCard(
+                                    video = video,
                                     onClick = { onOpen(video.id) },
                                 )
                             }
