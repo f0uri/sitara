@@ -13,8 +13,8 @@ android {
         applicationId = "com.youssef.sitara"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         vectorDrawables { useSupportLibrary = true }
         // Arabic is the default UI, English the second. No other locale ships.
         resConfigs("ar", "en")
@@ -109,6 +109,12 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.navigation.compose)
+
+    // The native player: ExoPlayer with HLS, and its surface view for the video.
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.hls)
+    implementation(libs.media3.ui)
+    implementation(libs.media3.common)
 
     coreLibraryDesugaring(libs.core.library.desugaring)
 

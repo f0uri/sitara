@@ -4,6 +4,7 @@ import android.content.Context
 import com.youssef.sitara.data.api.SitaraApi
 import com.youssef.sitara.data.repository.CatalogueRepository
 import com.youssef.sitara.data.store.LibraryStore
+import com.youssef.sitara.data.store.ProgressStore
 import com.youssef.sitara.data.store.SettingsStore
 import com.youssef.sitara.data.tube.StreamResolver
 import com.youssef.sitara.util.Updater
@@ -19,6 +20,9 @@ class AppContainer(context: Context) {
     val settings = SettingsStore(context)
 
     val library = LibraryStore(context)
+
+    /** Resume positions and the playback speed he last chose. */
+    val progress = ProgressStore(context)
 
     val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)

@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.youssef.sitara.R
+import com.youssef.sitara.data.FeedQueue
 import com.youssef.sitara.data.AppContainer
 import com.youssef.sitara.data.api.Video
 import com.youssef.sitara.ui.common.VideoCard
@@ -196,7 +197,11 @@ private fun LazyListScope.catalogueSection(
             items(videos) { video ->
                 VideoCard(
                     video = video,
-                    onClick = { onOpen(video.id) },
+                    onClick = {
+                        // The row he tapped is the list the player will autoplay through.
+                        FeedQueue.set(videos.map { FeedQueue.refForId(it.id) })
+                        onOpen(video.id)
+                    },
                     width = 220.dp
                 )
             }
