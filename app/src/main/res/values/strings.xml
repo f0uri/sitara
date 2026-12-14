@@ -85,7 +85,7 @@
     <string name="settings_about">عن التطبيق</string>
     <string name="settings_terms">المصادر والحقوق</string>
     <string name="settings_gate_again">عرض تنبيه 18+ مرة أخرى</string>
-    <string name="settings_provider_note">المحتوى من AdultEmbed (adultembed.com). التطبيق لا يستضيف أي وسائط ولا يعيد نشرها، ولا يجمع بيانات ولا يرسل إشعارات.</string>
+    <string name="settings_provider_note">المحتوى من AdultEmbed (adultembed.com). التطبيق لا يستضيف أي وسائط ولا يعيد نشرها ولا يرسل إشعارات. سجل المشاهدة محفوظ على هذا الهاتف فقط، وعند تحديث الرئيسية يُرسل إلى المزوّد معرّف آخر فيديو شاهدته والتصنيف أو المؤدّي المشتق منه.</string>
     <string name="player_native">مشغّل التطبيق</string>
     <string name="player_via_provider">المشغّل الخارجي</string>
     <string name="player_error_resolve">لم يُعثر على بث لهذا الفيديو</string>

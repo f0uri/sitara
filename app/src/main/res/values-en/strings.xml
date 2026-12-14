@@ -85,7 +85,7 @@
     <string name="settings_about">About</string>
     <string name="settings_terms">Sources and rights</string>
     <string name="settings_gate_again">Show the 18+ notice again</string>
-    <string name="settings_provider_note">Content from AdultEmbed (adultembed.com). This app hosts and rehosts no media, collects no data and sends no notifications.</string>
+    <string name="settings_provider_note">Content from AdultEmbed (adultembed.com). This app hosts and rehosts no media and sends no notifications. Watch history is stored on this phone only; when the home refreshes, the app sends the provider the id of the last video you watched and the category or performer derived from it.</string>
     <string name="player_native">In-app player</string>
     <string name="player_via_provider">External player</string>
     <string name="player_error_resolve">No stream was found for this video</string>
