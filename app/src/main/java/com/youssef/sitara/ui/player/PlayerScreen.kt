@@ -52,6 +52,23 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import android.content.Intent
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import coil3.compose.AsyncImage
+import com.youssef.sitara.data.FeedQueue
+import com.youssef.sitara.data.RelatedVideo
+import com.youssef.sitara.data.api.Video
+import com.youssef.sitara.ui.theme.SitaraChip
 import com.youssef.sitara.R
 import com.youssef.sitara.data.AppContainer
 import com.youssef.sitara.ui.theme.IosFonts
@@ -113,54 +130,22 @@ fun PlayerScreen(
         }
     }
 
+    val video by viewModel.watch.collectAsState()
+    val related = FeedQueue.relatedExcept(viewModel.ref)
+    val shareUrl = when (val current = state) {
+        is PlayerUiState.Native -> current.stream.pageUrl
+        is PlayerUiState.Fallback -> current.url
+        else -> ""
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
+        // ---- the player, pinned at the top --------------------------------------------
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .aspectRatio(16f / 9f)
+                .background(Color.Black),
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-                tint = colors.ink,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .tapClickable { onBack() }
-                    .padding(10.dp)
-                    .size(24.dp)
-            )
-            Text(
-                text = when (val current = state) {
-                    is PlayerUiState.Native -> current.title.ifBlank { stringResource(R.string.app_name) }
-                    is PlayerUiState.Fallback -> current.title.ifBlank { stringResource(R.string.player_title) }
-                    else -> stringResource(R.string.player_title)
-                },
-                color = colors.ink,
-                fontSize = 15.sp,
-                fontFamily = IosFonts,
-                maxLines = 1,
-                modifier = Modifier.weight(1f)
-            )
-            Icon(
-                imageVector = Icons.Filled.OpenInBrowser,
-                contentDescription = stringResource(R.string.open_in_browser),
-                tint = colors.ink,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .tapClickable {
-                        when (val current = state) {
-                            is PlayerUiState.Native -> Browser.open(context, current.stream.pageUrl)
-                            is PlayerUiState.Fallback -> Browser.open(context, current.url)
-                            else -> Unit
-                        }
-                    }
-                    .padding(10.dp)
-                    .size(24.dp)
-            )
-        }
-
-        Box(modifier = Modifier.weight(1f)) {
             when (val current = state) {
                 is PlayerUiState.Loading -> SitaraLoading(message = stringResource(R.string.player_preparing))
                 is PlayerUiState.Failed -> FailureCard(
@@ -205,22 +190,216 @@ fun PlayerScreen(
                     }
                 }
             }
+
+            // The player draws its own bar; everything else needs a way back.
+            if (state !is PlayerUiState.Native) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.back),
+                    tint = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.35f))
+                        .tapClickable { onBack() }
+                        .padding(8.dp)
+                        .size(20.dp),
+                )
+            }
         }
 
+        // ---- the page under it: title, line, actions, then the rest as a grid ----------
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                WatchHeader(
+                    title = when (val current = state) {
+                        is PlayerUiState.Native -> current.title.ifBlank { stringResource(R.string.app_name) }
+                        is PlayerUiState.Fallback -> current.title.ifBlank { stringResource(R.string.player_title) }
+                        else -> video?.title ?: stringResource(R.string.player_title)
+                    },
+                    video = video,
+                    canShare = shareUrl.isNotBlank(),
+                    onShare = {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareUrl)
+                        }
+                        context.startActivity(Intent.createChooser(intent, null))
+                    },
+                    onBrowser = {
+                        if (shareUrl.isNotBlank()) Browser.open(context, shareUrl)
+                    },
+                )
+            }
+            if (related.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        text = stringResource(R.string.watch_related),
+                        color = colors.ink,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = IosFonts,
+                    )
+                }
+                items(related, key = { it.ref }) { item ->
+                    RelatedCard(
+                        item = item,
+                        onClick = {
+                            when {
+                                item.ref.startsWith("id:") ->
+                                    item.ref.removePrefix("id:").toLongOrNull()?.let(onNext)
+                                item.ref.startsWith("tube:") ->
+                                    onNextUrl(item.ref.removePrefix("tube:"))
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Title, the channel line, the actions and the tags: the YouTube order, adapted. */
+@Composable
+private fun WatchHeader(
+    title: String,
+    video: Video?,
+    canShare: Boolean,
+    onShare: () -> Unit,
+    onBrowser: () -> Unit,
+) {
+    val colors = sitaraColors()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = when (val current = state) {
-                is PlayerUiState.Native -> stringResource(R.string.player_native_hint)
-                is PlayerUiState.Fallback -> stringResource(R.string.player_fallback_hint)
-                else -> stringResource(R.string.player_hint)
-            },
-            color = colors.mute,
-            fontSize = 11.sp,
+            text = title,
+            color = colors.ink,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold,
             fontFamily = IosFonts,
-            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val line = video?.viewCount?.takeIf { it > 0 }?.let {
+            java.text.NumberFormat.getIntegerInstance().format(it) + " " +
+                stringResource(R.string.watch_views)
+        }.orEmpty()
+        if (line.isNotBlank()) {
+            Text(
+                text = line,
+                color = colors.mute,
+                fontSize = 12.sp,
+                fontFamily = IosFonts,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (canShare) {
+                ActionPill(
+                    icon = Icons.Filled.Share,
+                    label = stringResource(R.string.watch_share),
+                    onClick = onShare,
+                )
+                ActionPill(
+                    icon = Icons.Filled.OpenInBrowser,
+                    label = stringResource(R.string.open_in_browser),
+                    onClick = onBrowser,
+                )
+            }
+        }
+        val tags = (video?.tags ?: emptyList()).take(6)
+        if (tags.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                tags.forEach { tag ->
+                    SitaraChip(text = tag.name, selected = false, onClick = { })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val colors = sitaraColors()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(colors.fill)
+            .tapClickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.ink, modifier = Modifier.size(16.dp))
+        Text(text = label, color = colors.ink, fontSize = 12.sp, fontFamily = IosFonts)
+    }
+}
+
+/** One card of the watch page grid: frame, runtime, two lines of title, one line of meta. */
+@Composable
+private fun RelatedCard(item: RelatedVideo, onClick: () -> Unit) {
+    val colors = sitaraColors()
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.tapClickable { onClick() },
+    ) {
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.fill),
+        ) {
+            AsyncImage(
+                model = item.thumbnail,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (item.durationSeconds > 0) {
+                Text(
+                    text = com.youssef.sitara.ui.common.clockOf(item.durationSeconds),
+                    color = Color.White,
+                    fontSize = 9.sp,
+                    fontFamily = IosFonts,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color.Black.copy(alpha = 0.65f))
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                )
+            }
+        }
+        Text(
+            text = item.title,
+            color = colors.ink,
+            fontSize = 11.sp,
+            fontFamily = IosFonts,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
+        item.studio?.takeIf { it.isNotBlank() }?.let {
+            Text(
+                text = it,
+                color = colors.mute,
+                fontSize = 10.sp,
+                fontFamily = IosFonts,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

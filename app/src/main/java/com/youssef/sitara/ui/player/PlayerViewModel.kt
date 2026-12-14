@@ -50,6 +50,10 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow<PlayerUiState>(PlayerUiState.Loading)
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
+    /** The catalogue record behind the watch page header, when there is one. */
+    private val _watch = MutableStateFlow<Video?>(null)
+    val watch: StateFlow<Video?> = _watch.asStateFlow()
+
     /** The reference this player is on: `id:<catalogue id>` or `tube:<page address>`. */
     var ref: String = ""
         private set
@@ -61,12 +65,14 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
         videoId = id
         pageUrl = null
         ref = FeedQueue.refForId(id)
+        viewModelScope.launch { _watch.value = container.repository.video(id) }
         resolve()
     }
 
     fun loadUrl(url: String) {
         pageUrl = url
         videoId = 0L
+        _watch.value = null
         ref = FeedQueue.refForTube(url)
         resolve()
     }

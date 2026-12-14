@@ -250,7 +250,18 @@ fun BrowseScreen(
             onPlay = {
                 selected = null
                 // The grid on screen is the list the player will autoplay through.
-                FeedQueue.set(state.videos.map { FeedQueue.refForId(it.id) })
+                FeedQueue.set(
+                    refs = state.videos.map { FeedQueue.refForId(it.id) },
+                    related = state.videos.map {
+                        FeedQueue.video(
+                            ref = FeedQueue.refForId(it.id),
+                            title = it.title,
+                            thumbnail = it.thumbnail,
+                            durationSeconds = it.durationSeconds.toInt(),
+                            studio = it.studioName,
+                        )
+                    },
+                )
                 onOpen(video.id)
             },
             onDismiss = { selected = null }

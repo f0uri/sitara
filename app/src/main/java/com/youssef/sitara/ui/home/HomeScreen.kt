@@ -205,7 +205,18 @@ fun HomeScreen(
                     else -> {
                         val pager = rememberPagerState(pageCount = { items.size })
                         LaunchedEffect(items) {
-                            FeedQueue.set(items.map { FeedQueue.refForId(it.id) })
+                            FeedQueue.set(
+                                refs = items.map { FeedQueue.refForId(it.id) },
+                                related = items.map {
+                                    FeedQueue.video(
+                                        ref = FeedQueue.refForId(it.id),
+                                        title = it.title,
+                                        thumbnail = it.thumbnail,
+                                        durationSeconds = it.durationSeconds.toInt(),
+                                        studio = it.studioName,
+                                    )
+                                },
+                            )
                         }
                         VerticalPager(
                             state = pager,

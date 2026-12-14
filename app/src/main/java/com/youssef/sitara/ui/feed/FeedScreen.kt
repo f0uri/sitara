@@ -117,7 +117,18 @@ fun FeedScreen(
                     if (pager.currentPage >= items.size - 3) viewModel.loadMore()
                 }
                 LaunchedEffect(items) {
-                    FeedQueue.set(items.map { FeedQueue.refForTube(it.pageUrl) })
+                    FeedQueue.set(
+                        refs = items.map { FeedQueue.refForTube(it.pageUrl) },
+                        related = items.map {
+                            FeedQueue.video(
+                                ref = FeedQueue.refForTube(it.pageUrl),
+                                title = it.title,
+                                thumbnail = it.thumbnail,
+                                durationSeconds = it.durationSeconds,
+                                studio = null,
+                            )
+                        },
+                    )
                 }
                 VerticalPager(
                     state = pager,
