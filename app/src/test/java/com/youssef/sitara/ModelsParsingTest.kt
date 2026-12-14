@@ -68,7 +68,8 @@ class ModelsParsingTest {
         assertEquals(2, page.results.size)
         assertEquals("Big Tits", page.results[0].name)
         assertEquals(79182, page.results[0].videoCount)
-        assertEquals("big-tits", page.results[0].filter)
+        // The provider sends the ready-made query fragment, not the bare slug.
+        assertEquals("categories=big-tits", page.results[0].filter)
     }
 
     private companion object {

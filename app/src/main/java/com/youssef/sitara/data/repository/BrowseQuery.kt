@@ -26,13 +26,20 @@ data class BrowseQuery(
         fun add(name: String, value: String?) {
             if (!value.isNullOrBlank()) parts.add(name + "=" + encode(value))
         }
+        fun addJoined(name: String, values: List<String>) {
+            if (values.isNotEmpty()) {
+                parts.add(name + "=" + values.joinToString(",") { encode(it) })
+            }
+        }
         add("orientation", orientation)
         add("content_type", contentType)
         add("search", search.trim())
-        add("categories", categories.joinToString(","))
-        add("tags", tags.joinToString(","))
-        add("performers", performers.joinToString(","))
-        add("studios", studios.joinToString(","))
+        // Slugs are encoded one by one and joined with a literal comma, so the provider reads
+        // them as a list rather than as one encoded string.
+        addJoined("categories", categories)
+        addJoined("tags", tags)
+        addJoined("performers", performers)
+        addJoined("studios", studios)
         add("sort", sort)
         add("page", page.toString())
         add("page_size", pageSize.toString())

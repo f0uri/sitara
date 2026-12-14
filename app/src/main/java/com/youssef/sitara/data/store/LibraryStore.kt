@@ -3,6 +3,7 @@ package com.youssef.sitara.data.store
 import android.content.Context
 import com.youssef.sitara.data.api.Video
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** One saved row: enough to draw a card, nothing more. */

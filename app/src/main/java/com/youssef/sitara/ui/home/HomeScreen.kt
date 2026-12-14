@@ -153,9 +153,9 @@ fun HomeScreen(
                 }
             }
             else -> {
-                catalogueSection(stringResource(R.string.section_newest), state.rows.newest, onOpen)
-                catalogueSection(stringResource(R.string.section_trending), state.rows.trending, onOpen)
-                catalogueSection(stringResource(R.string.section_popular), state.rows.popular, onOpen)
+                catalogueSection(R.string.section_newest, state.rows.newest, onOpen)
+                catalogueSection(R.string.section_trending, state.rows.trending, onOpen)
+                catalogueSection(R.string.section_popular, state.rows.popular, onOpen)
             }
         }
 
@@ -173,14 +173,14 @@ fun HomeScreen(
 }
 
 private fun LazyListScope.catalogueSection(
-    title: String,
+    titleRes: Int,
     videos: List<Video>,
     onOpen: (Long) -> Unit,
 ) {
     if (videos.isEmpty()) return
     item {
         Text(
-            text = title,
+            text = stringResource(titleRes),
             color = sitaraColors().ink,
             fontSize = 22.sp,
             fontWeight = FontWeight.SemiBold,
