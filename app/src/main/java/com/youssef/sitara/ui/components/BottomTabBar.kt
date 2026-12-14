@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,7 +67,7 @@ fun BottomTabBar(
     val tabs = listOf(
         Triple(SitaraTab.HOME, Icons.Filled.Home, R.string.tab_home),
         Triple(SitaraTab.BROWSE, Icons.Filled.Search, R.string.tab_browse),
-        Triple(SitaraTab.FEED, Icons.Filled.PlayCircleOutline, R.string.tab_feed),
+        Triple(SitaraTab.FEED, ImageVector.vectorResource(R.drawable.ic_tab_feed), R.string.tab_feed),
         Triple(SitaraTab.LIBRARY, Icons.Filled.Bookmark, R.string.tab_library)
     )
     val selectedIndex = tabs.indexOfFirst { it.first == current }.coerceAtLeast(0)
