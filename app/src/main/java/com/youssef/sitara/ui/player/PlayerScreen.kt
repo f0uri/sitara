@@ -183,6 +183,7 @@ fun PlayerScreen(
                     onEnded = { playNext() },
                     onBack = onBack,
                     onFallback = { reason -> viewModel.useProviderPlayer(reason) },
+                    hasNext = viewModel.nextRef() != null,
                 )
                 is PlayerUiState.Fallback -> {
                     if (browserMode) {
