@@ -28,7 +28,7 @@
     <string name="loading_catalogue">Loading the catalogue</string>
     <string name="error_catalogue">The catalogue could not be reached. Check the connection and try again.</string>
     <string name="retry">Try again</string>
-    <string name="home_footer">Content from AdultEmbed, shown in its player. This app hosts no video.</string>
+    <string name="home_footer">This app hosts no video.</string>
     <string name="details_provider">The video streams from its original source through the provider player.</string>
     <string name="play">Play</string>
     <string name="favourite">Favourite</string>
@@ -43,7 +43,7 @@
     <string name="gate_body">By continuing you confirm that you are 18 or the age of majority where you live, and that viewing this content is legal for you. The app hosts no video; it shows an external provider player.</string>
     <string name="gate_accept">I agree, I am 18 or older</string>
     <string name="gate_exit">Exit</string>
-    <string name="gate_provider">Content is provided by AdultEmbed under its terms. Every performer was 18 or older at the time of production.</string>
+    <string name="gate_provider">Content is provided by an external provider under its terms. Every performer was 18 or older at the time of production.</string>
     <string name="player_title">Player</string>
     <string name="player_preparing">Preparing the player</string>
     <string name="player_hint">If you hear sound but see no picture, open the player in your browser with the button at the top.</string>
@@ -83,11 +83,11 @@
     <string name="update_error_permission">Allow installing apps from this app, then try again</string>
     <string name="update_error_signature">The update is not signed with this app key, so it was refused</string>
     <string name="settings_about">About</string>
-    <string name="settings_terms">Provider terms of use</string>
+    <string name="settings_terms">Sources and rights</string>
     <string name="settings_gate_again">Show the 18+ notice again</string>
     <string name="settings_provider_note">Content from AdultEmbed (adultembed.com). This app hosts and rehosts no media, collects no data and sends no notifications.</string>
     <string name="player_native">In-app player</string>
-    <string name="player_via_provider">via AdultEmbed</string>
+    <string name="player_via_provider">External player</string>
     <string name="player_quality">Quality</string>
     <string name="player_auto">Auto</string>
     <string name="player_speed">Speed</string>
@@ -106,4 +106,6 @@
     <string name="hentai_empty">Nothing in this list right now</string>
     <string name="hentai_error">Could not load the list. Check the connection and try again.</string>
     <string name="section_for_you">For you</string>
+    <string name="refresh_done">Refreshed</string>
+    <string name="player_more">More</string>
 </resources>

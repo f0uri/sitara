@@ -12,6 +12,8 @@ import kotlinx.coroutines.launch
 
 data class HomeUiState(
     val loading: Boolean = true,
+    /** True only while a pull-to-refresh is in flight, so the indicator is never left spinning. */
+    val refreshing: Boolean = false,
     val rows: HomeRows = HomeRows(),
     val error: Boolean = false,
     val updateVersion: String? = null,
@@ -40,6 +42,13 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** A pull on the list: the same fetch, with the pull indicator on. */
+    fun refresh() {
+        if (busy) return
+        _state.value = _state.value.copy(refreshing = true)
+        load(first = false)
+    }
+
     fun load(first: Boolean = false) {
         if (busy) return
         busy = true
@@ -54,6 +63,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 // A failed refresh keeps what is on screen; only a first load can show nothing.
                 rows = rows ?: _state.value.rows,
                 error = rows == null && !had,
+                refreshing = false,
             )
             busy = false
         }

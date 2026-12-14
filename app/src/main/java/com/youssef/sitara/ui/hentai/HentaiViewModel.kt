@@ -17,6 +17,7 @@ data class HentaiSection(val site: TubeSite, val items: List<TubeItem>)
 
 data class HentaiState(
     val loading: Boolean = true,
+    val refreshing: Boolean = false,
     val failed: Boolean = false,
     val sections: List<HentaiSection> = emptyList(),
 )
@@ -34,8 +35,14 @@ class HentaiViewModel(private val container: AppContainer) : ViewModel() {
 
     fun load(refresh: Boolean = false) {
         if (loaded && !refresh) return
+        if (refresh && loaded) _state.value = _state.value.copy(refreshing = true)
         viewModelScope.launch {
-            _state.value = _state.value.copy(loading = true, failed = false)
+            val had = _state.value.sections.isNotEmpty()
+            _state.value = _state.value.copy(
+                loading = !had,
+                refreshing = had,
+                failed = false,
+            )
             val sections = coroutineScope {
                 TubeSite.entries.map { site ->
                     async { HentaiSection(site, runCatching { container.tube.listing(site) }.getOrDefault(emptyList())) }
@@ -44,8 +51,9 @@ class HentaiViewModel(private val container: AppContainer) : ViewModel() {
             loaded = true
             _state.value = HentaiState(
                 loading = false,
+                refreshing = false,
                 failed = sections.isEmpty(),
-                sections = sections,
+                sections = if (sections.isEmpty()) _state.value.sections else sections,
             )
         }
     }

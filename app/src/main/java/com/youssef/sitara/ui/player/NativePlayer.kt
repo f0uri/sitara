@@ -15,6 +15,8 @@ import android.util.Rational
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -181,7 +183,7 @@ fun NativePlayer(
 
     LaunchedEffect(controlsVisible, locked, panel) {
         if (controlsVisible && !locked && panel == PlayerPanel.NONE) {
-            delay(3500)
+            delay(2200)
             controlsVisible = false
         }
     }
@@ -303,138 +305,110 @@ fun NativePlayer(
         }
 
         if (controlsVisible && !locked) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.35f))
-            ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                // Icon only, no labels: back, one menu for quality, one for everything else.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 6.dp, end = 6.dp, top = 6.dp),
+                        .padding(start = 4.dp, end = 4.dp, top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     PlayerIcon(Icons.AutoMirrored.Filled.ArrowBack, R.string.back, onClick = onBack)
-                    Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                        Text(
-                            text = title.ifBlank { stream.site.displayName },
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontFamily = IosFonts,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                        )
-                        Text(
-                            text = "${stream.site.displayName} · ${stringResource(R.string.player_native)}",
-                            color = Color.White.copy(alpha = 0.7f),
-                            fontSize = 10.sp,
-                            fontFamily = IosFonts,
-                        )
-                    }
+                    Spacer(Modifier.weight(1f))
                     if (stream.mode != QualityMode.SINGLE) {
-                        PlayerIcon(Icons.Filled.Tune, R.string.player_quality) {
-                            panel = PlayerPanel.QUALITY
-                        }
+                        PlayerIcon(Icons.Filled.Tune, R.string.player_quality) { panel = PlayerPanel.QUALITY }
                     }
-                    PlayerIcon(Icons.Filled.Speed, R.string.player_speed) { panel = PlayerPanel.SPEED }
-                    PlayerIcon(Icons.Filled.ScreenRotation, R.string.player_rotate) {
-                        activity?.let { act ->
-                            act.requestedOrientation =
-                                if (act.resources.configuration.orientation ==
-                                    android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                                ) {
-                                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                                } else {
-                                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                                }
-                        }
-                    }
-                    PlayerIcon(Icons.Filled.PictureInPictureAlt, R.string.player_pip) {
-                        enterPip(activity)
-                    }
-                    PlayerIcon(Icons.Filled.Lock, R.string.player_lock) { locked = true }
+                    PlayerIcon(Icons.Filled.MoreVert, R.string.player_more) { panel = PlayerPanel.MORE }
                 }
 
-                Spacer(Modifier.weight(1f))
+                // One button, in the middle, and nothing else.
+                PlayerIcon(
+                    icon = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    description = if (playing) R.string.player_pause else R.string.play,
+                    size = 52,
+                    modifier = Modifier.align(Alignment.Center),
+                ) { if (player.isPlaying) player.pause() else player.play() }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PlayerIcon(Icons.Filled.Replay10, R.string.player_back10, size = 34) {
-                        val target = (player.currentPosition - 10_000).coerceAtLeast(0)
-                        player.seekTo(target)
-                        positionMs = target
-                    }
-                    Spacer(Modifier.width(28.dp))
-                    PlayerIcon(
-                        if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        if (playing) R.string.player_pause else R.string.play,
-                        size = 44,
-                    ) {
-                        if (player.isPlaying) player.pause() else player.play()
-                    }
-                    Spacer(Modifier.width(28.dp))
-                    PlayerIcon(Icons.Filled.Forward10, R.string.player_forward10, size = 34) {
-                        val target = (player.currentPosition + 10_000)
-                            .coerceAtMost(player.duration.coerceAtLeast(0))
-                        player.seekTo(target)
-                        positionMs = target
-                    }
-                }
-
-                Spacer(Modifier.weight(1f))
-
-                Row(
+                // One thin line at the bottom: draggable, with the time and a still frame while
+                // the finger is on it.
+                Column(
                     modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = formatTime(scrubMs ?: positionMs),
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontFamily = IosFonts,
-                    )
-                    Box(modifier = Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                        preview?.let { bitmap ->
-                            Image(
-                                bitmap = bitmap.asImageBitmap(),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .padding(bottom = 4.dp)
-                                    .height(56.dp)
-                                    .clip(RoundedCornerShape(6.dp)),
-                            )
-                        }
-                        Slider(
-                            value = (scrubMs ?: positionMs).toFloat(),
-                            valueRange = 0f..(durationMs.coerceAtLeast(1L)).toFloat(),
-                            onValueChange = { value ->
-                                scrubMs = value.toLong()
-                                controlsVisible = true
-                            },
-                            onValueChangeFinished = {
-                                scrubMs?.let { player.seekTo(it); positionMs = it }
-                                scrubMs = null
-                            },
-                            colors = SliderDefaults.colors(
-                                thumbColor = IosColors.Accent,
-                                activeTrackColor = IosColors.Accent,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.3f),
-                            ),
-                            modifier = Modifier.padding(top = if (preview != null) 60.dp else 0.dp),
+                    preview?.let { bitmap ->
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .padding(bottom = 8.dp)
+                                .height(58.dp)
+                                .clip(RoundedCornerShape(6.dp)),
                         )
                     }
-                    Text(
-                        text = formatTime(durationMs),
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontFamily = IosFonts,
-                    )
+                    scrubMs?.let { at ->
+                        Text(
+                            text = formatTime(at) + " / " + formatTime(durationMs),
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontFamily = IosFonts,
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .padding(bottom = 4.dp),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(26.dp)
+                            .pointerInput(durationMs) {
+                                detectTapGestures(onTap = { offset ->
+                                    val fraction = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                                    val target = (fraction * durationMs.coerceAtLeast(1L)).toLong()
+                                    player.seekTo(target)
+                                    positionMs = target
+                                })
+                            }
+                            .pointerInput(durationMs) {
+                                fun targetAt(x: Float): Long {
+                                    val fraction = (x / size.width.toFloat()).coerceIn(0f, 1f)
+                                    return (fraction * durationMs.coerceAtLeast(1L)).toLong()
+                                }
+                                detectDragGestures(
+                                    onDragStart = { offset -> scrubMs = targetAt(offset.x) },
+                                    onDrag = { change, _ ->
+                                        change.consume()
+                                        scrubMs = targetAt(change.position.x)
+                                    },
+                                    onDragEnd = {
+                                        scrubMs?.let { at ->
+                                            player.seekTo(at)
+                                            positionMs = at
+                                        }
+                                        scrubMs = null
+                                    },
+                                    onDragCancel = { scrubMs = null },
+                                )
+                            }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(Color.White.copy(alpha = 0.3f))
+                        )
+                        val fraction = ((scrubMs ?: positionMs).toFloat() /
+                            durationMs.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .fillMaxWidth(fraction)
+                                .height(2.dp)
+                                .background(IosColors.Accent)
+                        )
+                    }
                 }
             }
         }
@@ -447,8 +421,8 @@ fun NativePlayer(
                 onSelect = { index ->
                     quality = index - 1
                     panel = PlayerPanel.NONE
-                    // One master per quality (Pornhub) needs the chosen master loaded; a single
-                    // master with several variants is switched by track, keeping the position.
+                    // One master per quality needs the chosen master loaded; a single master with
+                    // several variants is switched by track and keeps its place.
                     val chosen = stream.qualities.getOrNull(index - 1)
                     if (stream.mode == QualityMode.SOURCE && chosen != null) {
                         load(chosen.url, player.currentPosition)
@@ -456,16 +430,35 @@ fun NativePlayer(
                 },
                 onDismiss = { panel = PlayerPanel.NONE },
             )
-            PlayerPanel.SPEED -> ChoicePanel(
-                title = stringResource(R.string.player_speed),
-                options = SPEEDS.map { "${it}x" },
-                selected = SPEEDS.indexOfFirst { it == speed },
-                onSelect = { index ->
-                    speed = SPEEDS[index]
-                    player.setPlaybackSpeed(speed)
-                    onSpeedChange(speed)
+            PlayerPanel.MORE -> MorePanel(
+                speed = speed,
+                onSpeed = { value ->
+                    speed = value
+                    player.setPlaybackSpeed(value)
+                    onSpeedChange(value)
+                },
+                onSeek = { delta ->
+                    val target = (player.currentPosition + delta)
+                        .coerceIn(0L, player.duration.coerceAtLeast(0L))
+                    player.seekTo(target)
+                    positionMs = target
                     panel = PlayerPanel.NONE
                 },
+                onRotate = {
+                    activity?.let { act ->
+                        act.requestedOrientation =
+                            if (act.resources.configuration.orientation ==
+                                android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                            ) {
+                                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                            } else {
+                                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                            }
+                    }
+                    panel = PlayerPanel.NONE
+                },
+                onPip = { enterPip(activity); panel = PlayerPanel.NONE },
+                onLock = { locked = true; panel = PlayerPanel.NONE },
                 onDismiss = { panel = PlayerPanel.NONE },
             )
             PlayerPanel.NONE -> Unit
@@ -473,7 +466,7 @@ fun NativePlayer(
     }
 }
 
-private enum class PlayerPanel { NONE, QUALITY, SPEED }
+private enum class PlayerPanel { NONE, QUALITY, MORE }
 
 /** What the quality menu offers, in the order the chosen index maps back to. */
 private fun qualityLabels(stream: ResolvedStream): List<String> = when (stream.mode) {
@@ -491,13 +484,14 @@ private fun PlayerIcon(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     description: Int,
     size: Int = 20,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Icon(
         imageVector = icon,
         contentDescription = stringResource(description),
         tint = Color.White,
-        modifier = Modifier
+        modifier = modifier
             .clip(CircleShape)
             .tapClickable { onClick() }
             .padding(8.dp)
@@ -560,6 +554,59 @@ private fun ChoicePanel(
                         .tapClickable { onSelect(index) }
                         .padding(horizontal = 16.dp, vertical = 11.dp),
                 )
+            }
+        }
+    }
+}
+
+
+/**
+ * The second menu: everything that is not the picture, kept off the screen until it is asked
+ * for. Icons only.
+ */
+@Composable
+private fun MorePanel(
+    speed: Float,
+    onSpeed: (Float) -> Unit,
+    onSeek: (Long) -> Unit,
+    onRotate: () -> Unit,
+    onPip: () -> Unit,
+    onLock: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.55f))
+            .tapClickable { onDismiss() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(IosColors.CardDark)
+                .padding(vertical = 8.dp, horizontal = 6.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                SPEEDS.forEach { value ->
+                    Text(
+                        text = if (value == 1f) "1x" else value.toString() + "x",
+                        color = if (value == speed) IosColors.Accent else Color.White,
+                        fontSize = 12.sp,
+                        fontFamily = IosFonts,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .tapClickable { onSpeed(value) }
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                PlayerIcon(Icons.Filled.Replay10, R.string.player_back10) { onSeek(-10_000L) }
+                PlayerIcon(Icons.Filled.Forward10, R.string.player_forward10) { onSeek(10_000L) }
+                PlayerIcon(Icons.Filled.ScreenRotation, R.string.player_rotate) { onRotate() }
+                PlayerIcon(Icons.Filled.PictureInPictureAlt, R.string.player_pip) { onPip() }
+                PlayerIcon(Icons.Filled.Lock, R.string.player_lock) { onLock() }
             }
         }
     }

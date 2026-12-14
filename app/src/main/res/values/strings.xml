@@ -28,7 +28,7 @@
     <string name="loading_catalogue">جارٍ تحميل الفهرس</string>
     <string name="error_catalogue">تعذّر الوصول إلى الفهرس. تحقّق من الاتصال ثم أعد المحاولة.</string>
     <string name="retry">إعادة المحاولة</string>
-    <string name="home_footer">المحتوى من AdultEmbed ويُعرض بمشغّله. التطبيق لا يستضيف أي فيديو.</string>
+    <string name="home_footer">التطبيق لا يستضيف أي فيديو.</string>
     <string name="details_provider">يُبثّ الفيديو من مصدره الأصلي عبر مشغّل المزوّد.</string>
     <string name="play">تشغيل</string>
     <string name="favourite">المفضلة</string>
@@ -43,7 +43,7 @@
     <string name="gate_body">بالمتابعة تؤكّد أنك بلغت 18 عاماً أو سن الرشد في بلدك، وأن عرض هذا المحتوى مسموح لك قانوناً. التطبيق لا يستضيف أي فيديو، بل يعرض مشغّل مزوّد خارجي.</string>
     <string name="gate_accept">أوافق، عمري 18 عاماً أو أكثر</string>
     <string name="gate_exit">خروج</string>
-    <string name="gate_provider">المحتوى يقدّمه AdultEmbed وفق شروطه، وكل المؤدّين كانوا فوق 18 عاماً وقت الإنتاج.</string>
+    <string name="gate_provider">المحتوى يقدّمه مزوّد خارجي وفق شروطه، وكل المؤدّين كانوا فوق 18 عاماً وقت الإنتاج.</string>
     <string name="player_title">المشغّل</string>
     <string name="player_preparing">جارٍ تحضير المشغّل</string>
     <string name="player_hint">إذا سمعت الصوت دون صورة، افتح المشغّل في المتصفح من الزر أعلى الشاشة.</string>
@@ -83,11 +83,11 @@
     <string name="update_error_permission">اسمح بتثبيت التطبيقات من هذا التطبيق ثم أعد المحاولة</string>
     <string name="update_error_signature">ملف التحديث غير موقّع بمفتاح هذا التطبيق، فرُفض</string>
     <string name="settings_about">عن التطبيق</string>
-    <string name="settings_terms">شروط استخدام المزوّد</string>
+    <string name="settings_terms">المصادر والحقوق</string>
     <string name="settings_gate_again">عرض تنبيه 18+ مرة أخرى</string>
     <string name="settings_provider_note">المحتوى من AdultEmbed (adultembed.com). التطبيق لا يستضيف أي وسائط ولا يعيد نشرها، ولا يجمع بيانات ولا يرسل إشعارات.</string>
     <string name="player_native">مشغّل التطبيق</string>
-    <string name="player_via_provider">عبر AdultEmbed</string>
+    <string name="player_via_provider">المشغّل الخارجي</string>
     <string name="player_quality">الجودة</string>
     <string name="player_auto">تلقائي</string>
     <string name="player_speed">السرعة</string>
@@ -106,4 +106,6 @@
     <string name="hentai_empty">لا شيء في هذه القائمة الآن</string>
     <string name="hentai_error">تعذّر تحميل القائمة. تحقّق من الاتصال ثم أعد المحاولة.</string>
     <string name="section_for_you">مزيان ليك</string>
+    <string name="refresh_done">تم التحديث</string>
+    <string name="player_more">المزيد</string>
 </resources>
