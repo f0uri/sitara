@@ -18,7 +18,6 @@ import kotlinx.coroutines.coroutineScope
 data class HomeRows(
     val forYou: List<Video> = emptyList(),
     val newest: List<Video> = emptyList(),
-    val popular: List<Video> = emptyList(),
     val categories: List<Term> = emptyList(),
 )
 
@@ -70,15 +69,11 @@ class CatalogueRepository(private val api: SitaraApi) {
         val newest = async {
             row(BrowseQuery(orientation = orientation, sort = BrowseQuery.SORT_NEWEST, page = page), watched)
         }
-        val popular = async {
-            row(BrowseQuery(orientation = orientation, sort = BrowseQuery.SORT_POPULAR, page = page), watched)
-        }
         val forYou = async { forYouRow(watched, orientation) }
         val categories = async { runCatching { api.metadata().categories }.getOrDefault(emptyList()) }
         HomeRows(
             forYou = forYou.await(),
             newest = newest.await(),
-            popular = popular.await(),
             categories = categories.await(),
         )
     }
