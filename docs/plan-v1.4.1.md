@@ -1,5 +1,14 @@
 # v1.4.1 plan (working note)
 
+SHIPPED: v1.4.1 published (versionCode 7, CI run 49393479013). In it: one-query related grid, home
+three-column endless grid with a disk cache for its first page, عربي/هنتاي grids from the sites'
+own listings, catalogue-first search with the sites as fallback, long-press card preview with a
+Wi-Fi gate, no source credits in the UI, hard ceilings on the catalogue client.
+
+Still open, next: per-source timeouts on the site fetches, cache beyond the home first page, the
+light-mode pass, and anything a device run turns up. Never push to main without a fresh
+versionName: the workflow refuses an existing tag.
+
 Branch `v1.4.1-wip` off main (v1.4.0). Bump to versionCode 7 / versionName "1.4.1" only when the
 batch is complete; never push to main with an old versionName (the workflow refuses the tag).
 
