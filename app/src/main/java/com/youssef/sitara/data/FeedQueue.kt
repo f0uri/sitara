@@ -19,6 +19,9 @@ object FeedQueue {
         this.related = related
     }
 
+    /** Everything in the list he came from, so the watch screen can exclude all of it. */
+    fun refs(): List<String> = refs
+
     /** The queue without the video being watched, in the order he was scrolling it. */
     fun relatedExcept(current: String): List<RelatedVideo> = related.filter { it.ref != current }
 

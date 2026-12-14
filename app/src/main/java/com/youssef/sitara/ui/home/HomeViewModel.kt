@@ -95,7 +95,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         load(first = false, page = current.page + 1)
     }
 
-    fun load(first: Boolean = false, page: Int = 1) {
+    fun load(first: Boolean = false, page: Int = container.settings.homeNextPage) {
         if (busy) return
         busy = true
         viewModelScope.launch {
@@ -111,6 +111,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 else -> (_state.value.items + fresh).distinctBy { it.id }
             }
             if (rows != null && page <= 1) container.homeCache.write(rows)
+            if (rows != null) container.settings.homeNextPage = if (page >= 8) 1 else page + 1
             _state.value = _state.value.copy(
                 loading = false,
                 // A failed refresh keeps what is on screen; only a first load can show nothing.

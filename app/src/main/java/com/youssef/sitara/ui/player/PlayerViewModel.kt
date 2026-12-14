@@ -93,8 +93,12 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
     private fun loadRelated(video: Video?) = viewModelScope.launch {
         _related.value = emptyList()
         if (video == null) return@launch
-        val page = (1..3).random()
-        _related.value = runCatching { container.repository.related(video, page) }
+        val page = container.settings.relatedNextPage
+        container.settings.relatedNextPage = if (page >= 6) 2 else page + 1
+        val fromQueue = FeedQueue.refs()
+            .mapNotNull { it.removePrefix("id:").toLongOrNull() }
+            .toSet()
+        _related.value = runCatching { container.repository.related(video, page, exclude = fromQueue) }
             .getOrDefault(emptyList())
     }
 

@@ -99,8 +99,13 @@ class CatalogueRepository(private val api: SitaraApi) {
      * taken in the source's own order. The performer is the strongest signal, then the category,
      * then a tag. The caller picks the page, so two visits to the same video differ.
      */
-    suspend fun related(video: Video, page: Int = 1, limit: Int = 24): List<Video> {
-        val watched = containerHistoryIds()
+    suspend fun related(
+        video: Video,
+        page: Int = 1,
+        limit: Int = 24,
+        exclude: Set<Long> = emptySet(),
+    ): List<Video> {
+        val watched = containerHistoryIds() + exclude
         val performer = video.performers.map { it.slug }.firstOrNull { it.isNotBlank() }
         val category = video.categories.map { it.slug }.firstOrNull { it.isNotBlank() }
         val tag = video.tags.map { it.slug }.firstOrNull { it.isNotBlank() }

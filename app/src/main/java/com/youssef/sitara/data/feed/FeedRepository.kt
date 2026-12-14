@@ -18,7 +18,13 @@ enum class FeedTab(val id: String) {
  * then does it move to the next source, from its first page. Sources are never interleaved, so
  * what he sees is the order the site itself would show.
  */
-class FeedRepository(private val resolver: StreamResolver) {
+class FeedRepository(
+    private val resolver: StreamResolver,
+    /** Where this tab should continue from, so an open never restarts at page one. */
+    private val startPage: (FeedTab) -> Int = { 1 },
+    /** Called with the next page once a page has been served, so the next open moves forward. */
+    private val onPageUsed: (FeedTab, Int) -> Unit = { _, _ -> },
+) {
 
     private val cursors = mutableMapOf<FeedTab, Int>()
     private val seen = mutableMapOf<FeedTab, MutableSet<String>>()
@@ -30,7 +36,7 @@ class FeedRepository(private val resolver: StreamResolver) {
         var index = source[tab] ?: 0
         while (index < sites.size) {
             val site = sites[index]
-            val page = cursors[tab] ?: 1
+            val page = cursors[tab] ?: startPage(tab).coerceAtLeast(1)
             val url = if (tab == FeedTab.HENTAI) site.hentaiUrl else site.arabUrl
             val items = runCatching { resolver.listing(site, url, page) }.getOrDefault(emptyList())
             if (items.isNotEmpty()) {
@@ -38,6 +44,7 @@ class FeedRepository(private val resolver: StreamResolver) {
                 val known = seen.getOrPut(tab) { mutableSetOf() }
                 val fresh = items.filter { known.add(it.pageUrl) }
                 cursors[tab] = page + 1
+                onPageUsed(tab, page + 1)
                 return fresh
             }
             // This source has nothing more (or is unreachable): start the next one from page one.

@@ -8,6 +8,7 @@ import com.youssef.sitara.data.store.HomeCache
 import com.youssef.sitara.data.store.ProgressStore
 import com.youssef.sitara.data.store.SettingsStore
 import com.youssef.sitara.data.feed.FeedRepository
+import com.youssef.sitara.data.feed.FeedTab
 import com.youssef.sitara.data.search.SearchRepository
 import com.youssef.sitara.data.tube.StreamResolver
 import com.youssef.sitara.util.Updater
@@ -57,8 +58,22 @@ class AppContainer(context: Context) {
     /** Reads a tube page and returns the stream it serves, on every play. */
     val tube = StreamResolver(http)
 
-    /** The endless feed: two tabs, one page at a time, each tab with its own cursor. */
-    val feed = FeedRepository(tube)
+    /** The endless feed: two tabs, one page at a time, each tab continuing where it stopped. */
+    val feed = FeedRepository(
+        resolver = tube,
+        startPage = { tab ->
+            when (tab) {
+                FeedTab.ARABIC -> settings.arabNextPage
+                FeedTab.HENTAI -> settings.hentaiNextPage
+            }
+        },
+        onPageUsed = { tab, next ->
+            when (tab) {
+                FeedTab.ARABIC -> settings.arabNextPage = next
+                FeedTab.HENTAI -> settings.hentaiNextPage = next
+            }
+        },
+    )
 
     /** One search across the catalogue and every site, merged and ranked. */
     val search = SearchRepository(api, tube)

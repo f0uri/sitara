@@ -54,6 +54,26 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_PREVIEW_WIFI_ONLY, true)
         set(value) = prefs.edit().putBoolean(KEY_PREVIEW_WIFI_ONLY, value).apply()
 
+    /**
+     * The next page each endless list asks for. Persisted so an open continues where the last one
+     * stopped instead of restarting at page one and showing the same videos again.
+     */
+    var homeNextPage: Int
+        get() = prefs.getInt(KEY_HOME_PAGE, 1).coerceAtLeast(1)
+        set(value) = prefs.edit().putInt(KEY_HOME_PAGE, value.coerceAtLeast(1)).apply()
+
+    var arabNextPage: Int
+        get() = prefs.getInt(KEY_ARAB_PAGE, 1).coerceAtLeast(1)
+        set(value) = prefs.edit().putInt(KEY_ARAB_PAGE, value.coerceAtLeast(1)).apply()
+
+    var hentaiNextPage: Int
+        get() = prefs.getInt(KEY_HENTAI_PAGE, 1).coerceAtLeast(1)
+        set(value) = prefs.edit().putInt(KEY_HENTAI_PAGE, value.coerceAtLeast(1)).apply()
+
+    var relatedNextPage: Int
+        get() = prefs.getInt(KEY_RELATED_PAGE, 2).coerceAtLeast(1)
+        set(value) = prefs.edit().putInt(KEY_RELATED_PAGE, value.coerceAtLeast(1)).apply()
+
     var language: String
         get() = prefs.getString(LocaleHelper.KEY_LANGUAGE, LocaleHelper.DEFAULT_LANGUAGE)
             ?: LocaleHelper.DEFAULT_LANGUAGE
@@ -79,6 +99,10 @@ class SettingsStore(context: Context) {
         private const val KEY_DISCREET = "discreet_mode"
         private const val KEY_NEUTRAL_LABEL = "neutral_label"
         private const val KEY_OPEN_IN_BROWSER = "open_in_browser"
+        private const val KEY_HOME_PAGE = "home_next_page"
+        private const val KEY_ARAB_PAGE = "arab_next_page"
+        private const val KEY_HENTAI_PAGE = "hentai_next_page"
+        private const val KEY_RELATED_PAGE = "related_next_page"
         private const val KEY_PREVIEW = "card_preview"
         private const val KEY_PREVIEW_WIFI_ONLY = "card_preview_wifi_only"
         private const val KEY_LAST_UPDATE_CHECK = "last_update_check"
