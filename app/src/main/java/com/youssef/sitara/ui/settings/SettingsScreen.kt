@@ -200,6 +200,26 @@ fun SettingsScreen(
                     )
                 }
             )
+            SitaraRow(
+                title = stringResource(R.string.settings_preview),
+                subtitle = stringResource(R.string.settings_preview_note),
+                trailingContent = {
+                    SitaraSwitch(
+                        checked = state.previewEnabled,
+                        onCheckedChange = { viewModel.setPreviewEnabled(it) }
+                    )
+                }
+            )
+            SitaraRow(
+                title = stringResource(R.string.settings_preview_wifi),
+                subtitle = stringResource(R.string.settings_preview_wifi_note),
+                trailingContent = {
+                    SitaraSwitch(
+                        checked = state.previewOnWifiOnly,
+                        onCheckedChange = { viewModel.setPreviewOnWifiOnly(it) }
+                    )
+                }
+            )
         }
 
         SectionLabel(stringResource(R.string.settings_updates))

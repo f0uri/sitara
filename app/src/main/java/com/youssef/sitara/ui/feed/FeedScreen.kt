@@ -48,6 +48,23 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.VolumeOff
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.youssef.sitara.data.tube.ResolvedStream
+import com.youssef.sitara.ui.common.CardPreview
+import com.youssef.sitara.ui.common.PreviewAudio
+import com.youssef.sitara.ui.common.previewAllowed
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.youssef.sitara.R
 import com.youssef.sitara.data.AppContainer
 import com.youssef.sitara.data.FeedQueue
@@ -119,6 +136,16 @@ fun FeedScreen(
             }
             else -> {
                 val items = state.items
+                val context = LocalContext.current
+                var previewKey by remember { mutableStateOf<String?>(null) }
+                var previewStream by remember { mutableStateOf<ResolvedStream?>(null) }
+                var unmuted by remember { mutableStateOf(PreviewAudio.unmuted) }
+                LaunchedEffect(previewKey) {
+                    previewStream = null
+                    val key = previewKey ?: return@LaunchedEffect
+                    if (!previewAllowed(context, container.settings)) return@LaunchedEffect
+                    previewStream = runCatching { container.tube.resolve(key) }.getOrNull()
+                }
                 LaunchedEffect(items) {
                     FeedQueue.set(
                         refs = items.map { FeedQueue.refForTube(it.pageUrl) },
@@ -134,6 +161,12 @@ fun FeedScreen(
                     )
                 }
                 val gridState = rememberLazyGridState()
+                LaunchedEffect(gridState.isScrollInProgress) {
+                    if (gridState.isScrollInProgress) {
+                        previewKey = null
+                        previewStream = null
+                    }
+                }
                 LaunchedEffect(gridState, items.size, state.exhausted) {
                     snapshotFlow {
                         gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -150,7 +183,26 @@ fun FeedScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     items(items, key = { it.pageUrl }) { item ->
-                        GridTubeCard(item = item, onClick = { onOpen(item.pageUrl) })
+                        GridTubeCard(
+                            item = item,
+                            previewing = previewKey == item.pageUrl,
+                            stream = if (previewKey == item.pageUrl) previewStream else null,
+                            unmuted = unmuted,
+                            onPreviewStart = {
+                                previewKey = item.pageUrl
+                            },
+                            onPreviewEnd = {
+                                if (previewKey == item.pageUrl) {
+                                    previewKey = null
+                                    previewStream = null
+                                }
+                            },
+                            onToggleSound = {
+                                unmuted = !unmuted
+                                PreviewAudio.unmuted = unmuted
+                            },
+                            onClick = { onOpen(item.pageUrl) },
+                        )
                     }
                     if (!state.exhausted && items.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -279,14 +331,32 @@ private fun FeedPage(item: TubeItem, onOpen: () -> Unit) {
 
 /** One cell of the section grid: frame, runtime, two lines of title. */
 @Composable
-private fun GridTubeCard(item: TubeItem, onClick: () -> Unit) {
+private fun GridTubeCard(
+    item: TubeItem,
+    previewing: Boolean,
+    stream: ResolvedStream?,
+    unmuted: Boolean,
+    onPreviewStart: () -> Unit,
+    onPreviewEnd: () -> Unit,
+    onToggleSound: () -> Unit,
+    onClick: () -> Unit,
+) {
     val colors = sitaraColors()
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .tapClickable { onClick() },
+            .pointerInput(item.pageUrl) {
+                detectTapGestures(
+                    onLongPress = { onPreviewStart() },
+                    onPress = {
+                        tryAwaitRelease()
+                        onPreviewEnd()
+                    },
+                    onTap = { onClick() },
+                )
+            },
     ) {
         Box(
             modifier = Modifier
@@ -295,13 +365,32 @@ private fun GridTubeCard(item: TubeItem, onClick: () -> Unit) {
                 .clip(RoundedCornerShape(10.dp))
                 .background(colors.fill),
         ) {
-            AsyncImage(
-                model = item.thumbnail,
-                contentDescription = item.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (item.durationSeconds > 0) {
+            if (previewing && stream != null) {
+                CardPreview(stream = stream, unmuted = unmuted, modifier = Modifier.fillMaxSize())
+            } else {
+                AsyncImage(
+                    model = item.thumbnail,
+                    contentDescription = item.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (previewing && stream != null) {
+                Icon(
+                    imageVector = if (unmuted) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff,
+                    contentDescription = stringResource(R.string.preview_sound),
+                    tint = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .tapClickable { onToggleSound() }
+                        .padding(4.dp)
+                        .size(14.dp),
+                )
+            }
+            if (item.durationSeconds > 0 && !previewing) {
                 Text(
                     text = com.youssef.sitara.ui.common.clockOf(item.durationSeconds),
                     color = Color.White,

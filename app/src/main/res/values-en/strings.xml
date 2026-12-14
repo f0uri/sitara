@@ -131,4 +131,9 @@
     <string name="watch_related">Up next</string>
     <string name="mini_close">Close</string>
     <string name="watch_more">More videos</string>
+    <string name="settings_preview">Preview on the cards</string>
+    <string name="settings_preview_note">A long press plays the video muted</string>
+    <string name="settings_preview_wifi">Preview on Wi-Fi only</string>
+    <string name="settings_preview_wifi_note">Turn off to allow mobile data</string>
+    <string name="preview_sound">Sound</string>
 </resources>

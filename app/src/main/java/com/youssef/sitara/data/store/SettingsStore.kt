@@ -44,6 +44,16 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_OPEN_IN_BROWSER, false)
         set(value) = prefs.edit().putBoolean(KEY_OPEN_IN_BROWSER, value).apply()
 
+    /** Preview clips on the cards. On by default; the next switch decides where they may run. */
+    var previewEnabled: Boolean
+        get() = prefs.getBoolean(KEY_PREVIEW, true)
+        set(value) = prefs.edit().putBoolean(KEY_PREVIEW, value).apply()
+
+    /** Wi-Fi only unless he says otherwise: a preview is a video he did not ask to play. */
+    var previewOnWifiOnly: Boolean
+        get() = prefs.getBoolean(KEY_PREVIEW_WIFI_ONLY, true)
+        set(value) = prefs.edit().putBoolean(KEY_PREVIEW_WIFI_ONLY, value).apply()
+
     var language: String
         get() = prefs.getString(LocaleHelper.KEY_LANGUAGE, LocaleHelper.DEFAULT_LANGUAGE)
             ?: LocaleHelper.DEFAULT_LANGUAGE
@@ -69,6 +79,8 @@ class SettingsStore(context: Context) {
         private const val KEY_DISCREET = "discreet_mode"
         private const val KEY_NEUTRAL_LABEL = "neutral_label"
         private const val KEY_OPEN_IN_BROWSER = "open_in_browser"
+        private const val KEY_PREVIEW = "card_preview"
+        private const val KEY_PREVIEW_WIFI_ONLY = "card_preview_wifi_only"
         private const val KEY_LAST_UPDATE_CHECK = "last_update_check"
         private const val KEY_LAST_UPDATE_SEEN = "last_update_seen"
     }

@@ -131,4 +131,9 @@
     <string name="feed_tab_hentai">هنتاي</string>
     <string name="search_thin">بعض المصادر أعادت نتائج قليلة لهذا البحث. جرّب كلمة أعم.</string>
     <string name="watch_more">فيديوهات أخرى</string>
+    <string name="settings_preview">معاينة الفيديو فالمنشورات</string>
+    <string name="settings_preview_note">ضغط طويل على فيديو كيشغلو بلا صوت</string>
+    <string name="settings_preview_wifi">المعاينة غير ف الويفي</string>
+    <string name="settings_preview_wifi_note">طفيها باش تشتغل حتى بالداتا</string>
+    <string name="preview_sound">الصوت</string>
 </resources>

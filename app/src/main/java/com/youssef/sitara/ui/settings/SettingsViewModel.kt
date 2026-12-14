@@ -27,6 +27,8 @@ data class SettingsUiState(
     val discreet: Boolean = true,
     val neutralLabel: Boolean = false,
     val openInBrowser: Boolean = false,
+    val previewEnabled: Boolean = true,
+    val previewOnWifiOnly: Boolean = true,
     val version: String = BuildConfig.VERSION_NAME,
     val update: UpdateUi = UpdateUi.Idle,
 )
@@ -40,9 +42,21 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             discreet = container.settings.discreetMode,
             neutralLabel = container.settings.neutralLabel,
             openInBrowser = container.settings.openInBrowser,
+            previewEnabled = container.settings.previewEnabled,
+            previewOnWifiOnly = container.settings.previewOnWifiOnly,
         )
     )
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
+
+    fun setPreviewEnabled(value: Boolean) {
+        container.settings.previewEnabled = value
+        _state.value = _state.value.copy(previewEnabled = value)
+    }
+
+    fun setPreviewOnWifiOnly(value: Boolean) {
+        container.settings.previewOnWifiOnly = value
+        _state.value = _state.value.copy(previewOnWifiOnly = value)
+    }
 
     fun setTheme(value: String) {
         container.settings.theme = value
