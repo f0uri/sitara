@@ -41,6 +41,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import coil3.compose.AsyncImage
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.Color
 import com.youssef.sitara.R
 import com.youssef.sitara.data.AppContainer
 import com.youssef.sitara.data.FeedQueue
@@ -112,10 +119,6 @@ fun FeedScreen(
             }
             else -> {
                 val items = state.items
-                val pager = rememberPagerState(pageCount = { items.size })
-                LaunchedEffect(pager.currentPage, items.size) {
-                    if (pager.currentPage >= items.size - 3) viewModel.loadMore()
-                }
                 LaunchedEffect(items) {
                     FeedQueue.set(
                         refs = items.map { FeedQueue.refForTube(it.pageUrl) },
@@ -130,13 +133,39 @@ fun FeedScreen(
                         },
                     )
                 }
-                VerticalPager(
-                    state = pager,
+                val gridState = rememberLazyGridState()
+                LaunchedEffect(gridState, items.size, state.exhausted) {
+                    snapshotFlow {
+                        gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                    }.collect { last ->
+                        if (items.isNotEmpty() && last >= items.size - 6) viewModel.loadMore()
+                    }
+                }
+                LazyVerticalGrid(
+                    state = gridState,
+                    columns = GridCells.Fixed(3),
                     modifier = Modifier.fillMaxSize(),
-                    beyondViewportPageCount = 1,
-                ) { page ->
-                    items.getOrNull(page)?.let { item ->
-                        FeedPage(item) { onOpen(item.pageUrl) }
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(items, key = { it.pageUrl }) { item ->
+                        GridTubeCard(item = item, onClick = { onOpen(item.pageUrl) })
+                    }
+                    if (!state.exhausted && items.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator(
+                                    color = colors.acc,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -245,5 +274,55 @@ private fun FeedPage(item: TubeItem, onOpen: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 6.dp),
             )
         }
+    }
+}
+
+/** One cell of the section grid: frame, runtime, two lines of title. */
+@Composable
+private fun GridTubeCard(item: TubeItem, onClick: () -> Unit) {
+    val colors = sitaraColors()
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .tapClickable { onClick() },
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.fill),
+        ) {
+            AsyncImage(
+                model = item.thumbnail,
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (item.durationSeconds > 0) {
+                Text(
+                    text = com.youssef.sitara.ui.common.clockOf(item.durationSeconds),
+                    color = Color.White,
+                    fontSize = 9.sp,
+                    fontFamily = IosFonts,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xB3000000))
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                )
+            }
+        }
+        Text(
+            text = item.title,
+            color = colors.ink,
+            fontSize = 11.sp,
+            fontFamily = IosFonts,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
