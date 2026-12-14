@@ -190,7 +190,17 @@ fun BrowseScreen(
                 onRetry = { viewModel.retry() }
             )
             cells.isEmpty() -> SitaraEmptyState(message = stringResource(R.string.browse_empty))
-            else -> LazyVerticalGrid(
+            else -> {
+            val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+            LaunchedEffect(gridState, cells.size, state.endReached) {
+                androidx.compose.runtime.snapshotFlow {
+                    gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                }.collect { last ->
+                    if (cells.isNotEmpty() && last >= cells.size - 6) viewModel.loadMore()
+                }
+            }
+            LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Fixed(3),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -206,7 +216,7 @@ fun BrowseScreen(
                     }
                 }
                 if (!state.endReached) {
-                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -221,6 +231,7 @@ fun BrowseScreen(
                         }
                     }
                 }
+            }
             }
         }
         }
