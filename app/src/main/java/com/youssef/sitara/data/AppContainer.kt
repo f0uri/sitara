@@ -5,6 +5,7 @@ import com.youssef.sitara.data.api.SitaraApi
 import com.youssef.sitara.data.repository.CatalogueRepository
 import com.youssef.sitara.data.store.LibraryStore
 import com.youssef.sitara.data.store.SettingsStore
+import com.youssef.sitara.data.tube.StreamResolver
 import com.youssef.sitara.util.Updater
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -27,6 +28,9 @@ class AppContainer(context: Context) {
     val api = SitaraApi(http)
 
     val repository = CatalogueRepository(api)
+
+    /** Reads a tube page and returns the stream it serves, on every play. */
+    val tube = StreamResolver(http)
 
     val updater = Updater(context)
 }
