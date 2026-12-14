@@ -120,4 +120,14 @@
     <string name="feed_tab_arabic">Arabic</string>
     <string name="feed_tab_hentai">Hentai</string>
     <string name="search_thin">Some sources returned little for this term. Try a broader word.</string>
+    <string name="player_next">Next</string>
+    <string name="player_fullscreen">Fullscreen</string>
+    <string name="player_settings">Player settings</string>
+    <string name="player_loop">Loop video</string>
+    <string name="player_on">On</string>
+    <string name="player_off">Off</string>
+    <string name="watch_views">views</string>
+    <string name="watch_share">Share</string>
+    <string name="watch_related">Up next</string>
+    <string name="mini_close">Close</string>
 </resources>
