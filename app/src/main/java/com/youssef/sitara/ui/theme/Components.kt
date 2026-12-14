@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -162,9 +163,16 @@ fun SitaraChip(
     modifier: Modifier = Modifier,
     text: String,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    @DrawableRes iconRes: Int? = null
 ) {
-    IosChip(text = text, selected = selected, onClick = onClick, modifier = modifier)
+    IosChip(
+        text = text,
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        iconRes = iconRes
+    )
 }
 
 @Composable

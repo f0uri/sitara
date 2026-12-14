@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sitara tab icon: hentai / anime content (هنتاي).
+  A four-point kirakira sparkle, drawn tall rather than square and slightly
+  off-symmetric so it reads as an inked manga sparkle instead of a stock star.
+  24dp grid, 2dp stroke, round caps/joins, monochrome (tint at usage site).
+  The path is closed, so filling it (android:fillColor, strokeWidth 0) gives a
+  solid active state from the same geometry.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:autoMirrored="false">
+
+    <path
+        android:pathData="M12.00,4.30 Q12.92,10.92 18.60,12.00 Q12.92,13.02 12.00,19.30 Q11.10,13.02 5.60,12.00 Q11.10,10.92 12.00,4.30 Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

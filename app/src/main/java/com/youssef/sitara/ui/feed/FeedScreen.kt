@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -77,10 +79,12 @@ fun FeedScreen(
             FeedChip(
                 text = stringResource(R.string.feed_tab_arabic),
                 selected = state.tab == FeedTab.ARABIC,
+                iconRes = R.drawable.ic_tab_arabic,
             ) { viewModel.switchTab(FeedTab.ARABIC) }
             FeedChip(
                 text = stringResource(R.string.feed_tab_hentai),
                 selected = state.tab == FeedTab.HENTAI,
+                iconRes = R.drawable.ic_tab_hentai,
             ) { viewModel.switchTab(FeedTab.HENTAI) }
         }
 
@@ -130,20 +134,38 @@ fun FeedScreen(
 }
 
 @Composable
-private fun FeedChip(text: String, selected: Boolean, onClick: () -> Unit) {
+private fun FeedChip(
+    text: String,
+    selected: Boolean,
+    @DrawableRes iconRes: Int? = null,
+    onClick: () -> Unit,
+) {
     val colors = sitaraColors()
-    Text(
-        text = text,
-        color = if (selected) colors.on else colors.ink,
-        fontSize = 14.sp,
-        fontFamily = IosFonts,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
             .clip(CircleShape)
             .background(if (selected) colors.acc else colors.fill)
             .tapClickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 8.dp),
-    )
+    ) {
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = if (selected) colors.on else colors.ink,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        Text(
+            text = text,
+            color = if (selected) colors.on else colors.ink,
+            fontSize = 14.sp,
+            fontFamily = IosFonts,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
 }
 
 /** One screen of the feed: the frame, the title, the runtime, and a play button. */

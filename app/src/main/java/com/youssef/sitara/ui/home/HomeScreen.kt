@@ -176,6 +176,11 @@ fun HomeScreen(
                             text = term.name,
                             selected = false,
                             onClick = { onCategory(term.slug) },
+                            iconRes = when {
+                                term.name.contains("عربي") -> R.drawable.ic_tab_arabic
+                                term.name.contains("هنتاي") -> R.drawable.ic_tab_hentai
+                                else -> null
+                            },
                         )
                     }
                 }
