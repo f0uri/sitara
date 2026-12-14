@@ -86,4 +86,23 @@
     <string name="settings_terms">شروط استخدام المزوّد</string>
     <string name="settings_gate_again">عرض تنبيه 18+ مرة أخرى</string>
     <string name="settings_provider_note">المحتوى من AdultEmbed (adultembed.com). التطبيق لا يستضيف أي وسائط ولا يعيد نشرها، ولا يجمع بيانات ولا يرسل إشعارات.</string>
+    <string name="player_native">مشغّل التطبيق</string>
+    <string name="player_via_provider">عبر AdultEmbed</string>
+    <string name="player_quality">الجودة</string>
+    <string name="player_auto">تلقائي</string>
+    <string name="player_speed">السرعة</string>
+    <string name="player_rotate">تدوير الشاشة</string>
+    <string name="player_pip">نافذة صغيرة</string>
+    <string name="player_lock">قفل الشاشة</string>
+    <string name="player_unlock">فتح القفل</string>
+    <string name="player_pause">إيقاف مؤقت</string>
+    <string name="player_back10">١٠ ثوانٍ للخلف</string>
+    <string name="player_forward10">١٠ ثوانٍ للأمام</string>
+    <string name="player_error_resolve">لم يُعثر على بث لهذا الفيديو</string>
+    <string name="player_native_hint">المشغّل داخل التطبيق، بلا إعلانات ولا صفحة ويب.</string>
+    <string name="player_fallback_hint">مشغّل المزوّد داخل صفحة ويب: لم يُطابق هذا العنصر بثاً موثوقاً.</string>
+    <string name="tab_hentai">هنتاي</string>
+    <string name="hentai_loading">جارٍ تحميل القائمة</string>
+    <string name="hentai_empty">لا شيء في هذه القائمة الآن</string>
+    <string name="hentai_error">تعذّر تحميل القائمة. تحقّق من الاتصال ثم أعد المحاولة.</string>
 </resources>

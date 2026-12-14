@@ -45,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.youssef.sitara.R
+import com.youssef.sitara.data.FeedQueue
 import com.youssef.sitara.data.AppContainer
 import com.youssef.sitara.data.api.Video
 import com.youssef.sitara.data.repository.BrowseQuery
@@ -218,6 +219,8 @@ fun BrowseScreen(
             container = container,
             onPlay = {
                 selected = null
+                // The grid on screen is the list the player will autoplay through.
+                FeedQueue.set(state.videos.map { FeedQueue.refForId(it.id) })
                 onOpen(video.id)
             },
             onDismiss = { selected = null }

@@ -86,4 +86,23 @@
     <string name="settings_terms">Provider terms of use</string>
     <string name="settings_gate_again">Show the 18+ notice again</string>
     <string name="settings_provider_note">Content from AdultEmbed (adultembed.com). This app hosts and rehosts no media, collects no data and sends no notifications.</string>
+    <string name="player_native">In-app player</string>
+    <string name="player_via_provider">via AdultEmbed</string>
+    <string name="player_quality">Quality</string>
+    <string name="player_auto">Auto</string>
+    <string name="player_speed">Speed</string>
+    <string name="player_rotate">Rotate</string>
+    <string name="player_pip">Picture in picture</string>
+    <string name="player_lock">Lock the screen</string>
+    <string name="player_unlock">Unlock</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_back10">Back 10 seconds</string>
+    <string name="player_forward10">Forward 10 seconds</string>
+    <string name="player_error_resolve">No stream was found for this video</string>
+    <string name="player_native_hint">The app own player: no ads, no web page.</string>
+    <string name="player_fallback_hint">The provider player in a web page: this item had no confident native source.</string>
+    <string name="tab_hentai">Hentai</string>
+    <string name="hentai_loading">Loading the list</string>
+    <string name="hentai_empty">Nothing in this list right now</string>
+    <string name="hentai_error">Could not load the list. Check the connection and try again.</string>
 </resources>

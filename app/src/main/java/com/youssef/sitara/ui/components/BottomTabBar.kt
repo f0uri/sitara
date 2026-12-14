@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,8 +48,8 @@ import androidx.compose.ui.unit.sp
 import com.youssef.sitara.ui.theme.IosColors
 import com.youssef.sitara.ui.theme.IosFonts
 
-/** The three tabs of the app: الرئيسية / بحث / مكتبتي. */
-enum class SitaraTab { HOME, BROWSE, LIBRARY }
+/** The tabs of the app: الرئيسية / بحث / هنتاي / مكتبتي. */
+enum class SitaraTab { HOME, BROWSE, HENTAI, LIBRARY }
 
 /**
  * Floating glass pill tab bar (HTML .bar): translucent material, 3 tabs,
@@ -65,6 +66,7 @@ fun BottomTabBar(
     val tabs = listOf(
         Triple(SitaraTab.HOME, Icons.Filled.Home, R.string.tab_home),
         Triple(SitaraTab.BROWSE, Icons.Filled.Search, R.string.tab_browse),
+        Triple(SitaraTab.HENTAI, Icons.Filled.LocalFireDepartment, R.string.tab_hentai),
         Triple(SitaraTab.LIBRARY, Icons.Filled.Bookmark, R.string.tab_library)
     )
     val selectedIndex = tabs.indexOfFirst { it.first == current }.coerceAtLeast(0)

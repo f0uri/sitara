@@ -75,6 +75,9 @@ class CatalogueRepository(private val api: SitaraApi) {
         return PlayTarget(ApiUrls.unsignedPlayer(id), false)
     }
 
+    /** One catalogue row, for the player's own resolution and its title. */
+    suspend fun video(id: Long): Video? = runCatching { api.video(id) }.getOrNull()
+
     suspend fun terms(kind: String, search: String? = null): List<Term> =
         runCatching { api.taxonomy(kind = kind, search = search, perPage = 60).results }
             .getOrDefault(emptyList())

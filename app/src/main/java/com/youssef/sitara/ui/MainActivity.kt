@@ -32,6 +32,7 @@ import com.youssef.sitara.ui.browse.BrowseScreen
 import com.youssef.sitara.ui.components.BottomTabBar
 import com.youssef.sitara.ui.components.SitaraTab
 import com.youssef.sitara.ui.gate.GateScreen
+import com.youssef.sitara.ui.hentai.HentaiScreen
 import com.youssef.sitara.ui.home.HomeScreen
 import com.youssef.sitara.ui.library.LibraryScreen
 import com.youssef.sitara.ui.player.PlayerScreen
@@ -113,6 +114,8 @@ private const val ROUTE_BROWSE = "browse?category={category}"
 private const val ROUTE_LIBRARY = "library"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_PLAYER = "player/{id}"
+private const val ROUTE_HENTAI = "hentai"
+private const val ROUTE_TUBE = "tube/{url}"
 
 @Composable
 private fun MainNavigation(
@@ -123,9 +126,17 @@ private fun MainNavigation(
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route ?: ROUTE_HOME
-    val onTab = route == ROUTE_HOME || route.startsWith("browse") || route == ROUTE_LIBRARY
+    val onTab = route == ROUTE_HOME || route.startsWith("browse") || route == ROUTE_LIBRARY ||
+        route == ROUTE_HENTAI
 
     fun openPlayer(id: Long) = nav.navigate("player/$id")
+
+    fun openTube(url: String) = nav.navigate("tube/${android.net.Uri.encode(url)}")
+
+    /** The next item in the list replaces the player, so Back still leaves the player. */
+    fun playNextInPlace(route: String) = nav.navigate(route) {
+        launchSingleTop = true
+    }
 
     Scaffold(
         containerColor = sitaraColors().bg,
@@ -135,6 +146,7 @@ private fun MainNavigation(
                     BottomTabBar(
                         current = when {
                             route.startsWith("browse") -> SitaraTab.BROWSE
+                            route == ROUTE_HENTAI -> SitaraTab.HENTAI
                             route == ROUTE_LIBRARY -> SitaraTab.LIBRARY
                             else -> SitaraTab.HOME
                         },
@@ -142,6 +154,7 @@ private fun MainNavigation(
                             val target = when (tab) {
                                 SitaraTab.HOME -> ROUTE_HOME
                                 SitaraTab.BROWSE -> "browse"
+                                SitaraTab.HENTAI -> ROUTE_HENTAI
                                 SitaraTab.LIBRARY -> ROUTE_LIBRARY
                             }
                             nav.navigate(target) {
@@ -178,6 +191,22 @@ private fun MainNavigation(
                     onOpen = { id -> openPlayer(id) }
                 )
             }
+            composable(ROUTE_HENTAI) {
+                HentaiScreen(
+                    container = container,
+                    onOpen = { url -> openTube(url) }
+                )
+            }
+            composable(ROUTE_TUBE) { entry ->
+                PlayerScreen(
+                    container = container,
+                    videoId = 0L,
+                    pageUrl = entry.arguments?.getString("url"),
+                    onBack = { nav.popBackStack() },
+                    onNext = { id -> playNextInPlace("player/$id") },
+                    onNextUrl = { url -> playNextInPlace("tube/${android.net.Uri.encode(url)}") },
+                )
+            }
             composable(ROUTE_LIBRARY) {
                 LibraryScreen(
                     container = container,
@@ -200,7 +229,10 @@ private fun MainNavigation(
                 PlayerScreen(
                     container = container,
                     videoId = entry.arguments?.getLong("id") ?: 0L,
-                    onBack = { nav.popBackStack() }
+                    pageUrl = null,
+                    onBack = { nav.popBackStack() },
+                    onNext = { id -> playNextInPlace("player/$id") },
+                    onNextUrl = { url -> playNextInPlace("tube/${android.net.Uri.encode(url)}") },
                 )
             }
         }
