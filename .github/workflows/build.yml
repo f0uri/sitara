@@ -39,7 +39,34 @@ jobs:
         run: ./gradlew testReleaseUnitTest --stacktrace
 
       - name: Lint
-        run: ./gradlew :app:lintRelease --stacktrace
+        shell: bash
+        run: |
+          ./gradlew :app:lintRelease --stacktrace 2>&1 | tee /tmp/lint.log
+          EXIT_CODE=${PIPESTATUS[0]}
+          if [ $EXIT_CODE -ne 0 ]; then
+            echo "::error::Lint failed with exit code $EXIT_CODE"
+            # Print the full report, so a red lint run is readable from the job log alone.
+            REPORT=app/build/reports/lint-results-release.txt
+            if [ -f "$REPORT" ]; then
+              echo "=== Lint report ($REPORT) ==="
+              cat "$REPORT"
+            else
+              echo "=== Lint report was not written; build log follows ==="
+              cat /tmp/lint.log
+            fi
+            exit $EXIT_CODE
+          fi
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: |
+            app/build/reports/lint-results-release.txt
+            app/build/reports/lint-results-release.html
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Upload test report on failure
         if: failure()

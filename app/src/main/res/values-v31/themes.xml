@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 31 splash screen attributes: a background colour with no icon, so opening
+         the app goes straight to the UI. The light navigation bar from values-v27 is
+         repeated because a version qualifier replaces it, not extends it. -->
+    <style name="Theme.Sitara" parent="Base.Theme.Sitara">
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_transparent</item>
+    </style>
+</resources>

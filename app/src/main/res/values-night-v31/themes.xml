@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Night mode wins over the version qualifier, so the API 31 splash attributes
+         need their own night copy; the navigation bar keeps the default light icons. -->
+    <style name="Theme.Sitara" parent="Base.Theme.Sitara">
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_transparent</item>
+    </style>
+</resources>

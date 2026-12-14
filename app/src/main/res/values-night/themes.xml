@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Sitara" parent="android:style/Theme.Material.NoActionBar">
+    <!-- Dark variant: only the items that differ from values/themes.xml. The dark
+         navigation bar wants light icons, so the API 27 attribute stays out of here. -->
+    <style name="Base.Theme.Sitara" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowBackground">@color/splash_background</item>
     </style>
+
+    <style name="Theme.Sitara" parent="Base.Theme.Sitara" />
 </resources>
