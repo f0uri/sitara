@@ -10,6 +10,7 @@ import android.content.pm.ActivityInfo
 import android.media.AudioManager
 import android.os.Build
 import android.util.Rational
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -113,7 +114,8 @@ fun NativePlayer(
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
     var controlsVisible by remember { mutableStateOf(true) }
-    var locked by remember { mutableStateOf(false) }
+    /** Fullscreen, the open menu and the lock, in one state machine that back unwinds. */
+    var view by remember { mutableStateOf(PlayerViewState()) }
     var playing by remember { mutableStateOf(true) }
     var positionMs by remember { mutableStateOf(startPositionMs) }
     var durationMs by remember { mutableStateOf(0L) }
@@ -193,6 +195,12 @@ fun NativePlayer(
             onSavePosition(player.currentPosition, player.duration.coerceAtLeast(0L))
             player.removeListener(listener)
             player.release()
+            // Never leave the app rotated or without its bars, however the screen is left.
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            activity?.window?.let { window ->
+                WindowCompat.getInsetsController(window, window.decorView)
+                    .show(WindowInsetsCompat.Type.systemBars())
+            }
         }
     }
 
@@ -204,23 +212,58 @@ fun NativePlayer(
     }
 
     // The timer only runs while the picture is moving: a paused video keeps its controls up.
-    LaunchedEffect(controlsVisible, playing, locked, menu) {
-        if (controlsVisible && playing && !locked && menu == PlayerMenu.NONE) {
+    LaunchedEffect(controlsVisible, playing, view.locked, menu) {
+        if (controlsVisible && playing && !view.locked && menu == PlayerMenu.NONE) {
             delay(4_000)
             controlsVisible = false
         }
     }
 
-    LaunchedEffect(controlsVisible, locked) {
+    // The system bars are only ever hidden in fullscreen, and they always come back when it
+    // ends: that is the half of the old bug that left the phone without its bars.
+    LaunchedEffect(controlsVisible, view.fullscreen, view.locked) {
         val window = activity?.window ?: return@LaunchedEffect
         val controller = WindowCompat.getInsetsController(window, window.decorView)
-        if (controlsVisible || locked) {
-            controller.show(WindowInsetsCompat.Type.systemBars())
-        } else {
-            controller.hide(WindowInsetsCompat.Type.systemBars())
-        }
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (view.fullscreen && !controlsVisible && !view.locked) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    /** Leaving fullscreen always releases the rotation lock and puts the bars back. */
+    fun leaveFullscreen() {
+        view = view.exitFullscreen()
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        controlsVisible = true
+        activity?.window?.let { window ->
+            WindowCompat.getInsetsController(window, window.decorView)
+                .show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    fun enterFullscreen() {
+        view = view.enterFullscreen()
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        controlsVisible = true
+    }
+
+    // Back is handled here, above every other layer, so it works with the controls hidden, with
+    // a menu open, and on a locked screen.
+    BackHandler {
+        val (next, action) = view.onBack()
+        view = next
+        when (action) {
+            BackAction.CLOSE_MENU -> {
+                menu = PlayerMenu.NONE
+                controlsVisible = true
+            }
+            BackAction.EXIT_FULLSCREEN -> leaveFullscreen()
+            BackAction.UNLOCK -> controlsVisible = true
+            BackAction.LEAVE_PLAYER -> onBack()
+        }
     }
 
     LaunchedEffect(doubleTapTarget) {
@@ -271,8 +314,8 @@ fun NativePlayer(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(locked, menu) {
-                    if (locked || menu != PlayerMenu.NONE) return@pointerInput
+                .pointerInput(view.locked, menu) {
+                    if (view.locked || menu != PlayerMenu.NONE) return@pointerInput
                     detectTapGestures(
                         onTap = { controlsVisible = !controlsVisible },
                         onDoubleTap = { offset ->
@@ -302,8 +345,8 @@ fun NativePlayer(
                         },
                     )
                 }
-                .pointerInput(locked, menu) {
-                    if (locked || menu != PlayerMenu.NONE) return@pointerInput
+                .pointerInput(view.locked, menu) {
+                    if (view.locked || menu != PlayerMenu.NONE) return@pointerInput
                     var horizontal = false
                     var decided = false
                     var startX = 0f
@@ -408,12 +451,12 @@ fun NativePlayer(
             }
         }
 
-        if (locked) {
+        if (view.locked) {
             PlayerCircleButton(
                 icon = Icons.Filled.LockOpen,
                 contentDescription = R.string.player_unlock,
                 onClick = {
-                    locked = false
+                    view = view.unlock()
                     controlsVisible = true
                 },
                 modifier = Modifier
@@ -424,7 +467,7 @@ fun NativePlayer(
 
         // ---- the three layers ---------------------------------------------------------
         AnimatedVisibility(
-            visible = controlsVisible && !locked,
+            visible = controlsVisible && !view.locked,
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
@@ -463,6 +506,7 @@ fun NativePlayer(
                                 contentDescription = R.string.player_quality,
                                 onClick = {
                                     menu = PlayerMenu.QUALITY
+                                    view = view.openMenu()
                                     controlsVisible = false
                                 },
                             )
@@ -472,6 +516,7 @@ fun NativePlayer(
                             contentDescription = R.string.player_more,
                             onClick = {
                                 menu = PlayerMenu.MORE
+                                view = view.openMenu()
                                 controlsVisible = false
                             },
                         )
@@ -528,13 +573,14 @@ fun NativePlayer(
                         PlayerCircleButton(
                             icon = Icons.Filled.Lock,
                             contentDescription = R.string.player_lock,
-                            onClick = { locked = true },
+                            onClick = { view = view.lock() },
                         )
                         PlayerCircleButton(
                             icon = Icons.Filled.Speed,
                             contentDescription = R.string.player_speed,
                             onClick = {
                                 menu = PlayerMenu.SPEED
+                                view = view.openMenu()
                                 controlsVisible = false
                             },
                         )
@@ -547,16 +593,7 @@ fun NativePlayer(
                             icon = Icons.Filled.ScreenRotation,
                             contentDescription = R.string.player_rotate,
                             onClick = {
-                                activity?.let { act ->
-                                    act.requestedOrientation =
-                                        if (act.resources.configuration.orientation ==
-                                            android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                                        ) {
-                                            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                                        } else {
-                                            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                                        }
-                                }
+                                if (view.fullscreen) leaveFullscreen() else enterFullscreen()
                             },
                         )
                     }
@@ -570,6 +607,7 @@ fun NativePlayer(
                 title = stringResource(R.string.player_quality),
                 onDismiss = {
                     menu = PlayerMenu.NONE
+                    view = view.closeMenu()
                     controlsVisible = true
                 },
             ) {
@@ -609,6 +647,7 @@ fun NativePlayer(
                 title = stringResource(R.string.player_speed),
                 onDismiss = {
                     menu = PlayerMenu.NONE
+                    view = view.closeMenu()
                     controlsVisible = true
                 },
             ) {
@@ -630,6 +669,7 @@ fun NativePlayer(
                 title = stringResource(R.string.player_more),
                 onDismiss = {
                     menu = PlayerMenu.NONE
+                    view = view.closeMenu()
                     controlsVisible = true
                 },
             ) {
