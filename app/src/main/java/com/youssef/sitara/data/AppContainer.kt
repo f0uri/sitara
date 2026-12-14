@@ -7,6 +7,7 @@ import com.youssef.sitara.data.store.LibraryStore
 import com.youssef.sitara.data.store.ProgressStore
 import com.youssef.sitara.data.store.SettingsStore
 import com.youssef.sitara.data.feed.FeedRepository
+import com.youssef.sitara.data.search.SearchRepository
 import com.youssef.sitara.data.tube.StreamResolver
 import com.youssef.sitara.util.Updater
 import okhttp3.OkHttpClient
@@ -44,6 +45,9 @@ class AppContainer(context: Context) {
 
     /** The endless feed: two tabs, one page at a time, each tab with its own cursor. */
     val feed = FeedRepository(tube)
+
+    /** One search across the catalogue and every site, merged and ranked. */
+    val search = SearchRepository(api, tube)
 
     val updater = Updater(context)
 }

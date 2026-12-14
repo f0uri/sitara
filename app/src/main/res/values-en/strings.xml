@@ -119,4 +119,5 @@
     <string name="tab_feed">Feed</string>
     <string name="feed_tab_arabic">Arabic</string>
     <string name="feed_tab_hentai">Hentai</string>
+    <string name="search_thin">Some sources returned little for this term. Try a broader word.</string>
 </resources>

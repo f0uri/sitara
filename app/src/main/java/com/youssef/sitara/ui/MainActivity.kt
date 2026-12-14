@@ -188,7 +188,8 @@ private fun MainNavigation(
                 BrowseScreen(
                     container = container,
                     initialCategory = entry.arguments?.getString("category"),
-                    onOpen = { id -> openPlayer(id) }
+                    onOpen = { id -> openPlayer(id) },
+                    onOpenUrl = { url -> openTube(url) },
                 )
             }
             composable(ROUTE_FEED) {

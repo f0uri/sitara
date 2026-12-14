@@ -74,10 +74,18 @@ fun HomeScreen(
 
     // Coming back from the background refreshes too, quietly: what is on screen stays until the
     // new list is ready.
+    LaunchedEffect(Unit) { viewModel.startRotation() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) viewModel.refresh()
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    viewModel.refresh()
+                    viewModel.startRotation()
+                }
+                Lifecycle.Event.ON_PAUSE -> viewModel.stopRotation()
+                else -> Unit
+            }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }

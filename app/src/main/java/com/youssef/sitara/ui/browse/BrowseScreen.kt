@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,6 +68,7 @@ fun BrowseScreen(
     container: AppContainer,
     initialCategory: String?,
     onOpen: (Long) -> Unit,
+    onOpenUrl: (String) -> Unit,
 ) {
     val viewModel: BrowseViewModel = viewModel(
         factory = viewModelFactory { initializer { BrowseViewModel(container) } }
@@ -161,18 +163,32 @@ fun BrowseScreen(
             }
         }
 
+        val cells: List<com.youssef.sitara.data.search.SearchHit> = if (state.searching) {
+            state.hits
+        } else {
+            state.videos.map { com.youssef.sitara.data.search.SearchHit.Catalogue(it) }
+        }
+        if (state.searching && state.thinSources) {
+            Text(
+                text = stringResource(R.string.search_thin),
+                color = colors.mute,
+                fontSize = 11.sp,
+                fontFamily = IosFonts,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+            )
+        }
         PullToRefreshBox(
-            isRefreshing = state.loading && state.videos.isNotEmpty(),
+            isRefreshing = state.loading && cells.isNotEmpty(),
             onRefresh = { viewModel.retry() },
             modifier = Modifier.weight(1f),
         ) {
         when {
             state.loading -> SitaraLoading(message = stringResource(R.string.loading_catalogue))
-            state.error && state.videos.isEmpty() -> SitaraErrorState(
+            state.error && cells.isEmpty() -> SitaraErrorState(
                 message = stringResource(R.string.error_catalogue),
                 onRetry = { viewModel.retry() }
             )
-            state.videos.isEmpty() -> SitaraEmptyState(message = stringResource(R.string.browse_empty))
+            cells.isEmpty() -> SitaraEmptyState(message = stringResource(R.string.browse_empty))
             else -> LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
@@ -180,8 +196,13 @@ fun BrowseScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(state.videos, key = { it.id }) { video ->
-                    VideoCard(video = video, onClick = { selected = video })
+                items(cells.size, key = { index -> index }) { index ->
+                    when (val hit = cells[index]) {
+                        is com.youssef.sitara.data.search.SearchHit.Catalogue ->
+                            VideoCard(video = hit.video, onClick = { selected = hit.video })
+                        is com.youssef.sitara.data.search.SearchHit.Tube ->
+                            TubeHitCard(hit) { onOpenUrl(hit.item.pageUrl) }
+                    }
                 }
                 if (!state.endReached) {
                     item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
@@ -195,7 +216,7 @@ fun BrowseScreen(
                                 color = colors.acc,
                                 modifier = Modifier.size(24.dp)
                             )
-                            LaunchedEffect(state.videos.size) { viewModel.loadMore() }
+                            LaunchedEffect(cells.size) { viewModel.loadMore() }
                         }
                     }
                 }
@@ -233,6 +254,54 @@ fun BrowseScreen(
                 onOpen(video.id)
             },
             onDismiss = { selected = null }
+        )
+    }
+}
+
+/** A result that lives on one of the sites rather than in the catalogue. */
+@Composable
+private fun TubeHitCard(
+    hit: com.youssef.sitara.data.search.SearchHit.Tube,
+    onClick: () -> Unit,
+) {
+    val colors = sitaraColors()
+    Column(modifier = Modifier.tapClickable { onClick() }) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(15.dp))
+                .background(colors.fill)
+        ) {
+            coil3.compose.AsyncImage(
+                model = hit.thumbnail,
+                contentDescription = hit.title,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (hit.durationSeconds > 0) {
+                Text(
+                    text = "${hit.durationSeconds / 60}:${(hit.durationSeconds % 60).toString().padStart(2, '0')}",
+                    color = androidx.compose.ui.graphics.Color.White,
+                    fontSize = 10.sp,
+                    fontFamily = IosFonts,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f))
+                        .padding(horizontal = 5.dp, vertical = 2.dp),
+                )
+            }
+        }
+        Text(
+            text = hit.title,
+            color = colors.ink,
+            fontSize = 13.sp,
+            fontFamily = IosFonts,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp),
         )
     }
 }

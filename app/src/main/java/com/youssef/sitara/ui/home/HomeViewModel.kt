@@ -26,6 +26,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     private var started = false
     private var busy = false
+    private var rotationJob: kotlinx.coroutines.Job? = null
+    private var rotationPage = 1
 
     /**
      * Every entry to the screen fetches again: opening the app, coming back from the background,
@@ -49,14 +51,37 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         load(first = false)
     }
 
-    fun load(first: Boolean = false) {
+    /**
+     * The rows change on their own while the screen is open: every minute the next page of the
+     * same queries replaces them, quietly, and only while he is on the home screen with the app
+     * in front. Nothing scrolls and nothing blanks; the swap happens when the new list arrives.
+     */
+    fun startRotation() {
+        if (rotationJob?.isActive == true) return
+        rotationJob = viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(ROTATE_MS)
+                if (!busy) {
+                    rotationPage = rotationPage % 3 + 1
+                    load(first = false, page = rotationPage)
+                }
+            }
+        }
+    }
+
+    fun stopRotation() {
+        rotationJob?.cancel()
+        rotationJob = null
+    }
+
+    fun load(first: Boolean = false, page: Int = 1) {
         if (busy) return
         busy = true
         viewModelScope.launch {
             val had = _state.value.rows != HomeRows()
             if (!had) _state.value = _state.value.copy(loading = true, error = false)
             val rows = runCatching {
-                container.repository.home(BrowseQuery.ORIENTATION_ALL)
+                container.repository.home(BrowseQuery.ORIENTATION_ALL, page)
             }.getOrNull()
             _state.value = _state.value.copy(
                 loading = false,
@@ -90,5 +115,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     companion object {
         private const val SIX_HOURS = 6L * 60L * 60L * 1000L
+
+        /** How often the home rows change while the screen is open. */
+        private const val ROTATE_MS = 60_000L
     }
 }

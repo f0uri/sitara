@@ -62,10 +62,17 @@ class CatalogueRepository(private val api: SitaraApi) {
      * the same query until it has [ROW_FLOOR] items, so hiding what he has seen never leaves a
      * stub row. A row that fails is simply empty; one slow call never blanks the screen.
      */
-    suspend fun home(orientation: String = BrowseQuery.ORIENTATION_ALL): HomeRows = coroutineScope {
+    suspend fun home(
+        orientation: String = BrowseQuery.ORIENTATION_ALL,
+        page: Int = 1,
+    ): HomeRows = coroutineScope {
         val watched = containerHistoryIds()
-        val newest = async { row(BrowseQuery(orientation = orientation, sort = BrowseQuery.SORT_NEWEST), watched) }
-        val popular = async { row(BrowseQuery(orientation = orientation, sort = BrowseQuery.SORT_POPULAR), watched) }
+        val newest = async {
+            row(BrowseQuery(orientation = orientation, sort = BrowseQuery.SORT_NEWEST, page = page), watched)
+        }
+        val popular = async {
+            row(BrowseQuery(orientation = orientation, sort = BrowseQuery.SORT_POPULAR, page = page), watched)
+        }
         val forYou = async { forYouRow(watched, orientation) }
         val categories = async { runCatching { api.metadata().categories }.getOrDefault(emptyList()) }
         HomeRows(

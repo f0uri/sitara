@@ -6,6 +6,7 @@ import com.youssef.sitara.data.AppContainer
 import com.youssef.sitara.data.api.Term
 import com.youssef.sitara.data.api.Video
 import com.youssef.sitara.data.repository.BrowseQuery
+import com.youssef.sitara.data.search.SearchHit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +22,13 @@ data class BrowseUiState(
     val error: Boolean = false,
     val endReached: Boolean = false,
     val total: Int = 0,
-)
+    /** Filled only while a search is running: the catalogue plus every site, merged. */
+    val hits: List<SearchHit> = emptyList(),
+    /** True when at least one source came back thin for this term. */
+    val thinSources: Boolean = false,
+) {
+    val searching: Boolean get() = query.search.isNotBlank()
+}
 
 /**
  * One screen, one query. Every filter change replaces the query and reloads page one; scrolling
@@ -33,6 +40,7 @@ class BrowseViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<BrowseUiState> = _state.asStateFlow()
 
     private var loadJob: Job? = null
+    private var searchJob: Job? = null
     private var started = false
 
     fun start(initialCategory: String?) {
@@ -58,10 +66,18 @@ class BrowseViewModel(private val container: AppContainer) : ViewModel() {
         reload()
     }
 
+    /**
+     * Typing waits: a search now asks the catalogue and each site, so a 350ms pause is the
+     * difference between four requests per word and four per keystroke.
+     */
     fun setSearch(text: String) {
         if (text == _state.value.query.search) return
         _state.value = _state.value.copy(query = _state.value.query.withSearch(text))
-        reload()
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(350)
+            reload()
+        }
     }
 
     fun setOrientation(orientation: String) {
@@ -98,6 +114,19 @@ class BrowseViewModel(private val container: AppContainer) : ViewModel() {
                 videos = emptyList(),
             )
             val query = _state.value.query.copy(page = 1)
+            if (query.search.isNotBlank()) {
+                val results = runCatching { container.search.search(query.search, page = 1) }
+                    .getOrDefault(com.youssef.sitara.data.search.SearchResults())
+                _state.value = _state.value.copy(
+                    loading = false,
+                    error = results.hits.isEmpty(),
+                    hits = results.hits,
+                    thinSources = results.thin,
+                    endReached = !results.hasMore,
+                    videos = emptyList(),
+                )
+                return@launch
+            }
             val page = runCatching { container.repository.page(query, refresh = true) }.getOrNull()
             _state.value = if (page == null) {
                 _state.value.copy(loading = false, error = true)
@@ -107,6 +136,8 @@ class BrowseViewModel(private val container: AppContainer) : ViewModel() {
                     videos = page.results,
                     total = page.count,
                     endReached = page.next == null || page.results.isEmpty(),
+                    hits = emptyList(),
+                    thinSources = false,
                 )
             }
         }
@@ -118,6 +149,17 @@ class BrowseViewModel(private val container: AppContainer) : ViewModel() {
         loadJob = viewModelScope.launch {
             _state.value = _state.value.copy(loadingMore = true)
             val next = _state.value.query.nextPage()
+            if (next.search.isNotBlank()) {
+                val results = runCatching { container.search.search(next.search, page = next.page) }
+                    .getOrDefault(com.youssef.sitara.data.search.SearchResults())
+                _state.value = _state.value.copy(
+                    loadingMore = false,
+                    query = next,
+                    hits = _state.value.hits + results.hits,
+                    endReached = !results.hasMore,
+                )
+                return@launch
+            }
             val page = runCatching { container.repository.page(next) }.getOrNull()
             _state.value = if (page == null) {
                 _state.value.copy(loadingMore = false, endReached = true)
