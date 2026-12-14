@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- android:windowLightNavigationBar is API 27: dark navigation bar icons on the
+         light background. Night mode keeps the default (light icons) from values-night. -->
+    <style name="Theme.Sitara" parent="Base.Theme.Sitara">
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

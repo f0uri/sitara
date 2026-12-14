@@ -1,0 +1,163 @@
+name: Build Release APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Setup Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      # The unit tests are the gate: parsing, the filter query, the formatters, the player host
+      # rule and the version comparison. No network and no device.
+      - name: Run unit tests (no network, no device)
+        run: ./gradlew testReleaseUnitTest --stacktrace
+
+      - name: Lint
+        shell: bash
+        run: |
+          ./gradlew :app:lintRelease --stacktrace 2>&1 | tee /tmp/lint.log
+          EXIT_CODE=${PIPESTATUS[0]}
+          if [ $EXIT_CODE -ne 0 ]; then
+            echo "::error::Lint failed with exit code $EXIT_CODE"
+            # Print the full report, so a red lint run is readable from the job log alone.
+            REPORT=app/build/reports/lint-results-release.txt
+            if [ -f "$REPORT" ]; then
+              echo "=== Lint report ($REPORT) ==="
+              cat "$REPORT"
+            else
+              echo "=== Lint report was not written; build log follows ==="
+              cat /tmp/lint.log
+            fi
+            exit $EXIT_CODE
+          fi
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: |
+            app/build/reports/lint-results-release.txt
+            app/build/reports/lint-results-release.html
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: app/build/reports/
+          retention-days: 7
+
+  build:
+    # A red test blocks the APK. This is the gate that stops a broken build reaching the phone.
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Setup Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      # The signing key ships with the project on purpose, so a build needs no secret and every
+      # release is signed with the same key: an update installs over the previous version.
+      - name: Build Release APK
+        shell: bash
+        run: |
+          ./gradlew assembleRelease --info 2>&1 | tee /tmp/build.log
+          EXIT_CODE=${PIPESTATUS[0]}
+          if [ $EXIT_CODE -ne 0 ]; then
+            echo "::error::Build failed with exit code $EXIT_CODE"
+            echo "=== Build Log ==="
+            cat /tmp/build.log
+            exit $EXIT_CODE
+          fi
+
+      - name: Verify APK exists
+        run: |
+          ls -la app/build/outputs/apk/release/
+          test -f app/build/outputs/apk/release/app-release.apk || (echo "::error::APK not found!" && exit 1)
+          echo "APK built: $(ls -lh app/build/outputs/apk/release/app-release.apk)"
+
+      - name: Upload Release APK artifact
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: sitara-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
+
+      - name: Read app version
+        id: version
+        run: echo "version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> $GITHUB_OUTPUT
+
+      - name: Refuse to overwrite a published tag
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "v${{ steps.version.outputs.version }}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "::error::v${{ steps.version.outputs.version }} is already published. Bump the version; never re-upload an asset under an existing tag."
+            exit 1
+          fi
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: Sitara v${{ steps.version.outputs.version }}
+          files: app/build/outputs/apk/release/app-release.apk
+          make_latest: true
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: /tmp/build.log
+          retention-days: 7
