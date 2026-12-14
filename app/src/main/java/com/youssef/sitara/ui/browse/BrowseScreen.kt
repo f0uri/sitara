@@ -52,6 +52,7 @@ import com.youssef.sitara.data.FeedQueue
 import com.youssef.sitara.data.AppContainer
 import com.youssef.sitara.data.api.Video
 import com.youssef.sitara.data.repository.BrowseQuery
+import com.youssef.sitara.ui.common.CompactVideoCard
 import com.youssef.sitara.ui.common.VideoCard
 import com.youssef.sitara.ui.details.DetailsSheet
 import com.youssef.sitara.ui.theme.IosFonts
@@ -190,7 +191,7 @@ fun BrowseScreen(
             )
             cells.isEmpty() -> SitaraEmptyState(message = stringResource(R.string.browse_empty))
             else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = GridCells.Fixed(3),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -199,7 +200,7 @@ fun BrowseScreen(
                 items(cells.size, key = { index -> index }) { index ->
                     when (val hit = cells[index]) {
                         is com.youssef.sitara.data.search.SearchHit.Catalogue ->
-                            VideoCard(video = hit.video, onClick = { selected = hit.video })
+                            CompactVideoCard(video = hit.video, onClick = { selected = hit.video })
                         is com.youssef.sitara.data.search.SearchHit.Tube ->
                             TubeHitCard(hit) { onOpenUrl(hit.item.pageUrl) }
                     }

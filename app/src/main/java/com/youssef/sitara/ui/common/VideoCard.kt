@@ -156,3 +156,80 @@ private fun compactCount(value: Int): String = when {
     value >= 1_000 -> "%.1fK".format(value / 1_000f)
     else -> value.toString()
 }
+
+/**
+ * The three-column card: same frame and pill as the wide card, without the outer card shell,
+ * because at a third of the screen the shell costs more room than it gives.
+ */
+@Composable
+fun CompactVideoCard(
+    video: Video,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = sitaraColors()
+    val context = LocalContext.current
+    val duration = Formatting.duration(video.durationSeconds)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .tapClickable { onClick() },
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(10.dp))
+                .background(hueGradient(video.title))
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(video.thumbnail)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = video.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            if (duration.isNotEmpty()) {
+                Text(
+                    text = duration,
+                    color = Color.White,
+                    fontSize = 9.sp,
+                    fontFamily = IosFonts,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xB3000000))
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                )
+            }
+        }
+        Text(
+            text = video.title,
+            color = colors.ink,
+            fontSize = 11.sp,
+            fontFamily = IosFonts,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val meta = listOfNotNull(
+            video.studioName?.takeIf { it.isNotBlank() },
+            video.viewCount.takeIf { it > 0 }?.let { Formatting.count(it) },
+        ).joinToString(" · ")
+        if (meta.isNotEmpty()) {
+            Text(
+                text = meta,
+                color = colors.mute,
+                fontSize = 10.sp,
+                fontFamily = IosFonts,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
