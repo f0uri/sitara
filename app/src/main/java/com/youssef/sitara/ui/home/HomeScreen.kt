@@ -48,6 +48,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import com.youssef.sitara.ui.common.CompactVideoCard
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.runtime.snapshotFlow
 import com.youssef.sitara.R
 import com.youssef.sitara.data.AppContainer
 import com.youssef.sitara.data.FeedQueue
@@ -75,29 +78,20 @@ fun HomeScreen(
         factory = viewModelFactory { initializer { HomeViewModel(container) } }
     )
     val state by viewModel.state.collectAsState()
-    LaunchedEffect(Unit) {
-        viewModel.onEnter()
-        viewModel.startRotation()
-    }
+    LaunchedEffect(Unit) { viewModel.onEnter() }
 
     // Refreshes quietly when the app comes back, and stops the rotation while it is away.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> {
-                    viewModel.refresh()
-                    viewModel.startRotation()
-                }
-                Lifecycle.Event.ON_PAUSE -> viewModel.stopRotation()
+                Lifecycle.Event.ON_RESUME -> viewModel.refresh()
+                Lifecycle.Event.ON_PAUSE -> Unit
                 else -> Unit
             }
         }
         lifecycle.addObserver(observer)
-        onDispose {
-            lifecycle.removeObserver(observer)
-            viewModel.stopRotation()
-        }
+        onDispose { lifecycle.removeObserver(observer) }
     }
 
     val colors = sitaraColors()
@@ -112,8 +106,8 @@ fun HomeScreen(
         wasRefreshing = state.refreshing
     }
 
-    // One source's order, kept as it came.
-    val items = remember(state.rows) { state.rows.newest }
+    // One source's order, kept as it came, growing a page at a time.
+    val items = state.items
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -219,7 +213,16 @@ fun HomeScreen(
                                 },
                             )
                         }
+                        val gridState = rememberLazyGridState()
+                        LaunchedEffect(gridState, items.size, state.endReached) {
+                            snapshotFlow {
+                                gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                            }.collect { last ->
+                                if (items.isNotEmpty() && last >= items.size - 6) viewModel.loadMore()
+                            }
+                        }
                         LazyVerticalGrid(
+                            state = gridState,
                             columns = GridCells.Fixed(3),
                             contentPadding = PaddingValues(
                                 start = 16.dp,
@@ -236,6 +239,21 @@ fun HomeScreen(
                                     video = video,
                                     onClick = { onOpen(video.id) },
                                 )
+                            }
+                            if (!state.endReached && items.isNotEmpty()) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 12.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        androidx.compose.material3.CircularProgressIndicator(
+                                            color = colors.acc,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

@@ -15,6 +15,10 @@ data class HomeUiState(
     /** True only while a pull-to-refresh is in flight, so the indicator is never left spinning. */
     val refreshing: Boolean = false,
     val rows: HomeRows = HomeRows(),
+    /** Everything loaded so far, in the order the source gave it, page after page. */
+    val items: List<com.youssef.sitara.data.api.Video> = emptyList(),
+    val page: Int = 1,
+    val endReached: Boolean = false,
     val error: Boolean = false,
     val updateVersion: String? = null,
 )
@@ -74,6 +78,13 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         rotationJob = null
     }
 
+    /** The next page, as he nears the bottom. Nothing blocks the grid while it loads. */
+    fun loadMore() {
+        val current = _state.value
+        if (busy || current.loading || current.endReached || current.items.isEmpty()) return
+        load(first = false, page = current.page + 1)
+    }
+
     fun load(first: Boolean = false, page: Int = 1) {
         if (busy) return
         busy = true
@@ -83,10 +94,19 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             val rows = runCatching {
                 container.repository.home(BrowseQuery.ORIENTATION_ALL, page)
             }.getOrNull()
+            val fresh = rows?.newest.orEmpty()
+            val items = when {
+                rows == null -> _state.value.items
+                page <= 1 -> fresh
+                else -> (_state.value.items + fresh).distinctBy { it.id }
+            }
             _state.value = _state.value.copy(
                 loading = false,
                 // A failed refresh keeps what is on screen; only a first load can show nothing.
                 rows = rows ?: _state.value.rows,
+                items = items,
+                page = if (rows == null) _state.value.page else page,
+                endReached = rows != null && fresh.isEmpty(),
                 error = rows == null && !had,
                 refreshing = false,
             )
