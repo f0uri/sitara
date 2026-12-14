@@ -116,4 +116,7 @@
     <string name="player_error_next">Next video</string>
     <string name="player_error_exit">Exit</string>
     <string name="player_remaining">remaining</string>
+    <string name="tab_feed">Feed</string>
+    <string name="feed_tab_arabic">Arabic</string>
+    <string name="feed_tab_hentai">Hentai</string>
 </resources>

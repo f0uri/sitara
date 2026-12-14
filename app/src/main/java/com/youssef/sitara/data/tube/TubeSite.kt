@@ -15,10 +15,24 @@ enum class TubeSite(
     val displayName: String,
     /** The hentai listing used by the feed's hentai tab. */
     val hentaiUrl: String,
+    /** The Arabic listing used by the feed's Arabic tab. */
+    val arabUrl: String,
 ) {
-    XVIDEOS("xvideos", "xvideos.com", "XVideos", "https://www.xvideos.com/tags/hentai"),
-    XNXX("xnxx", "xnxx.com", "XNXX", "https://www.xnxx.com/search/hentai"),
-    PORNHUB("pornhub", "pornhub.com", "Pornhub", "https://www.pornhub.com/video/search?search=hentai");
+    XVIDEOS(
+        "xvideos", "xvideos.com", "XVideos",
+        "https://www.xvideos.com/tags/hentai",
+        "https://www.xvideos.com/tags/arab",
+    ),
+    XNXX(
+        "xnxx", "xnxx.com", "XNXX",
+        "https://www.xnxx.com/search/hentai",
+        "https://www.xnxx.com/search/arab",
+    ),
+    PORNHUB(
+        "pornhub", "pornhub.com", "Pornhub",
+        "https://www.pornhub.com/video/search?search=hentai",
+        "https://www.pornhub.com/video/search?search=arab",
+    );
 
     val baseUrl: String get() = "https://www.$host"
 
@@ -37,6 +51,12 @@ enum class TubeSite(
             XNXX -> "$baseUrl/search/$encoded"
             PORNHUB -> "$baseUrl/video/search?search=$encoded"
         }
+    }
+
+    /** The same listing, one page further in: `/2` on the two path sites, `&page=2` on Pornhub. */
+    fun paged(url: String, page: Int): String {
+        if (page <= 1) return url
+        return if (url.contains('?')) "$url&page=$page" else "$url/$page"
     }
 
     fun absolute(pathOrUrl: String): String = when {

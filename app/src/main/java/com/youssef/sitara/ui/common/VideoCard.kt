@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.youssef.sitara.R
 import com.youssef.sitara.data.api.Video
 import com.youssef.sitara.data.repository.Formatting
 import com.youssef.sitara.ui.theme.IosFonts
@@ -77,6 +79,25 @@ fun VideoCard(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+            val quality = video.resolution.trim()
+            if (quality.isNotEmpty()) {
+                // One accent badge, top right: the only coloured thing on the card.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(colors.acc)
+                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = quality,
+                        color = colors.on,
+                        fontSize = 10.sp,
+                        fontFamily = IosFonts,
+                    )
+                }
+            }
             if (duration.isNotEmpty()) {
                 Box(
                     modifier = Modifier
@@ -99,18 +120,27 @@ fun VideoCard(
         Text(
             text = video.title,
             color = colors.ink,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             fontFamily = IosFonts,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 2.dp)
         )
-        val subtitle = video.studioName
-        if (!subtitle.isNullOrEmpty()) {
+        // One secondary line and nothing else: the channel, then the view count.
+        val views = if (video.viewCount > 0) {
+            stringResource(R.string.views, compactCount(video.viewCount))
+        } else {
+            ""
+        }
+        val meta = listOfNotNull(
+            video.studioName?.takeIf { it.isNotBlank() },
+            views.takeIf { it.isNotBlank() },
+        ).joinToString(" · ")
+        if (meta.isNotEmpty()) {
             Text(
-                text = subtitle,
+                text = meta,
                 color = colors.mute,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontFamily = IosFonts,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -118,4 +148,11 @@ fun VideoCard(
             )
         }
     }
+}
+
+/** 1200000 becomes 1.2M, 45000 becomes 45.0K: short enough for one line. */
+private fun compactCount(value: Int): String = when {
+    value >= 1_000_000 -> "%.1fM".format(value / 1_000_000f)
+    value >= 1_000 -> "%.1fK".format(value / 1_000f)
+    else -> value.toString()
 }

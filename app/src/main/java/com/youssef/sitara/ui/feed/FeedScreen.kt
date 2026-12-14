@@ -1,0 +1,216 @@
+package com.youssef.sitara.ui.feed
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import coil3.compose.AsyncImage
+import com.youssef.sitara.R
+import com.youssef.sitara.data.AppContainer
+import com.youssef.sitara.data.FeedQueue
+import com.youssef.sitara.data.feed.FeedTab
+import com.youssef.sitara.data.tube.TubeItem
+import com.youssef.sitara.ui.theme.IosFonts
+import com.youssef.sitara.ui.theme.sitaraColors
+import com.youssef.sitara.ui.theme.tapClickable
+
+/**
+ * The feed he asked for: one video per screen, swipe up for the next, two tabs that never mix.
+ * Tapping a card opens the app's own player, and the feed's own order becomes the queue the
+ * player autoplays through.
+ */
+@Composable
+fun FeedScreen(
+    container: AppContainer,
+    onOpen: (String) -> Unit,
+) {
+    val viewModel: FeedViewModel = viewModel(
+        factory = viewModelFactory { initializer { FeedViewModel(container) } }
+    )
+    val state by viewModel.state.collectAsState()
+    val colors = sitaraColors()
+
+    LaunchedEffect(Unit) { viewModel.start() }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FeedChip(
+                text = stringResource(R.string.feed_tab_arabic),
+                selected = state.tab == FeedTab.ARABIC,
+            ) { viewModel.switchTab(FeedTab.ARABIC) }
+            FeedChip(
+                text = stringResource(R.string.feed_tab_hentai),
+                selected = state.tab == FeedTab.HENTAI,
+            ) { viewModel.switchTab(FeedTab.HENTAI) }
+        }
+
+        when {
+            state.failed -> Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.hentai_error),
+                    color = colors.mute,
+                    fontSize = 14.sp,
+                    fontFamily = IosFonts,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .tapClickable { viewModel.refresh() }
+                        .padding(16.dp),
+                )
+            }
+            state.items.isEmpty() -> Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator(color = colors.acc, modifier = Modifier.size(28.dp))
+            }
+            else -> {
+                val items = state.items
+                val pager = rememberPagerState(pageCount = { items.size })
+                LaunchedEffect(pager.currentPage, items.size) {
+                    if (pager.currentPage >= items.size - 3) viewModel.loadMore()
+                }
+                LaunchedEffect(items) {
+                    FeedQueue.set(items.map { FeedQueue.refForTube(it.pageUrl) })
+                }
+                VerticalPager(
+                    state = pager,
+                    modifier = Modifier.fillMaxSize(),
+                    beyondViewportPageCount = 1,
+                ) { page ->
+                    items.getOrNull(page)?.let { item ->
+                        FeedPage(item) { onOpen(item.pageUrl) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeedChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = sitaraColors()
+    Text(
+        text = text,
+        color = if (selected) colors.on else colors.ink,
+        fontSize = 14.sp,
+        fontFamily = IosFonts,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (selected) colors.acc else colors.fill)
+            .tapClickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+}
+
+/** One screen of the feed: the frame, the title, the runtime, and a play button. */
+@Composable
+private fun FeedPage(item: TubeItem, onOpen: () -> Unit) {
+    val colors = sitaraColors()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .tapClickable { onOpen() },
+    ) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(colors.fill),
+            ) {
+                AsyncImage(
+                    model = item.thumbnail,
+                    contentDescription = item.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = stringResource(R.string.player_play),
+                    tint = androidx.compose.ui.graphics.Color.White,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f))
+                        .padding(14.dp),
+                )
+                if (item.durationSeconds > 0) {
+                    Text(
+                        text = "${item.durationSeconds / 60}:${(item.durationSeconds % 60).toString().padStart(2, '0')}",
+                        color = androidx.compose.ui.graphics.Color.White,
+                        fontSize = 11.sp,
+                        fontFamily = IosFonts,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(8.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = item.title,
+                color = colors.ink,
+                fontSize = 15.sp,
+                fontFamily = IosFonts,
+                fontWeight = FontWeight.Medium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 6.dp),
+            )
+        }
+    }
+}

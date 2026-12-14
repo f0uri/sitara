@@ -79,9 +79,9 @@ class StreamResolver(private val client: OkHttpClient) {
     suspend fun search(site: TubeSite, query: String): List<TubeItem> =
         PageExtractors.items(site, get(site.search(query), referer = site.baseUrl))
 
-    /** A site's hentai listing, for the feed's hentai tab. */
-    suspend fun listing(site: TubeSite, url: String = site.hentaiUrl): List<TubeItem> =
-        PageExtractors.items(site, get(url, referer = site.baseUrl))
+    /** A site's listing, one page of it. */
+    suspend fun listing(site: TubeSite, url: String = site.hentaiUrl, page: Int = 1): List<TubeItem> =
+        PageExtractors.items(site, get(site.paged(url, page), referer = site.baseUrl))
 
     private fun headers(referer: String?): Map<String, String> = buildMap {
         put("User-Agent", USER_AGENT)

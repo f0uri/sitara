@@ -32,7 +32,7 @@ import com.youssef.sitara.ui.browse.BrowseScreen
 import com.youssef.sitara.ui.components.BottomTabBar
 import com.youssef.sitara.ui.components.SitaraTab
 import com.youssef.sitara.ui.gate.GateScreen
-import com.youssef.sitara.ui.hentai.HentaiScreen
+import com.youssef.sitara.ui.feed.FeedScreen
 import com.youssef.sitara.ui.home.HomeScreen
 import com.youssef.sitara.ui.library.LibraryScreen
 import com.youssef.sitara.ui.player.PlayerScreen
@@ -114,7 +114,7 @@ private const val ROUTE_BROWSE = "browse?category={category}"
 private const val ROUTE_LIBRARY = "library"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_PLAYER = "player/{id}"
-private const val ROUTE_HENTAI = "hentai"
+private const val ROUTE_FEED = "feed"
 private const val ROUTE_TUBE = "tube/{url}"
 
 @Composable
@@ -127,7 +127,7 @@ private fun MainNavigation(
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route ?: ROUTE_HOME
     val onTab = route == ROUTE_HOME || route.startsWith("browse") || route == ROUTE_LIBRARY ||
-        route == ROUTE_HENTAI
+        route == ROUTE_FEED
 
     fun openPlayer(id: Long) = nav.navigate("player/$id")
 
@@ -146,7 +146,7 @@ private fun MainNavigation(
                     BottomTabBar(
                         current = when {
                             route.startsWith("browse") -> SitaraTab.BROWSE
-                            route == ROUTE_HENTAI -> SitaraTab.HENTAI
+                            route == ROUTE_FEED -> SitaraTab.FEED
                             route == ROUTE_LIBRARY -> SitaraTab.LIBRARY
                             else -> SitaraTab.HOME
                         },
@@ -154,7 +154,7 @@ private fun MainNavigation(
                             val target = when (tab) {
                                 SitaraTab.HOME -> ROUTE_HOME
                                 SitaraTab.BROWSE -> "browse"
-                                SitaraTab.HENTAI -> ROUTE_HENTAI
+                                SitaraTab.FEED -> ROUTE_FEED
                                 SitaraTab.LIBRARY -> ROUTE_LIBRARY
                             }
                             nav.navigate(target) {
@@ -191,8 +191,8 @@ private fun MainNavigation(
                     onOpen = { id -> openPlayer(id) }
                 )
             }
-            composable(ROUTE_HENTAI) {
-                HentaiScreen(
+            composable(ROUTE_FEED) {
+                FeedScreen(
                     container = container,
                     onOpen = { url -> openTube(url) }
                 )

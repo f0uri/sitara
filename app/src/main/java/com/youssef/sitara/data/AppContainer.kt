@@ -6,6 +6,7 @@ import com.youssef.sitara.data.repository.CatalogueRepository
 import com.youssef.sitara.data.store.LibraryStore
 import com.youssef.sitara.data.store.ProgressStore
 import com.youssef.sitara.data.store.SettingsStore
+import com.youssef.sitara.data.feed.FeedRepository
 import com.youssef.sitara.data.tube.StreamResolver
 import com.youssef.sitara.util.Updater
 import okhttp3.OkHttpClient
@@ -40,6 +41,9 @@ class AppContainer(context: Context) {
 
     /** Reads a tube page and returns the stream it serves, on every play. */
     val tube = StreamResolver(http)
+
+    /** The endless feed: two tabs, one page at a time, each tab with its own cursor. */
+    val feed = FeedRepository(tube)
 
     val updater = Updater(context)
 }
