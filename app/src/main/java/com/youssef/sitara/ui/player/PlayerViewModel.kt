@@ -77,6 +77,10 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
         resolve()
     }
 
+    fun currentVideoId(): Long = videoId
+
+    fun currentPageUrl(): String? = pageUrl
+
     fun retry() {
         when {
             videoId != 0L -> load(videoId)

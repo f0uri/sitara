@@ -65,6 +65,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
+import com.youssef.sitara.data.MiniPlayer
+import com.youssef.sitara.data.MiniSession
 import com.youssef.sitara.data.FeedQueue
 import com.youssef.sitara.data.RelatedVideo
 import com.youssef.sitara.data.api.Video
@@ -107,7 +109,23 @@ fun PlayerScreen(
     var openedOnce by remember { mutableStateOf(false) }
 
     LaunchedEffect(videoId, pageUrl) {
+        MiniPlayer.stop()
         if (pageUrl != null) viewModel.loadUrl(pageUrl) else viewModel.load(videoId)
+    }
+
+    /** Back hands the video to the small window, then leaves the screen. */
+    fun leavePlayer() {
+        (viewModel.state.value as? PlayerUiState.Native)?.let { current ->
+            MiniPlayer.start(
+                MiniSession(
+                    stream = current.stream,
+                    title = current.title,
+                    videoId = viewModel.currentVideoId(),
+                    pageUrl = viewModel.currentPageUrl(),
+                )
+            )
+        }
+        onBack()
     }
 
     val fallback = state as? PlayerUiState.Fallback
@@ -166,7 +184,7 @@ fun PlayerScreen(
                     onSavePosition = { position, duration -> viewModel.savePosition(position, duration) },
                     onSpeedChange = { viewModel.speed = it },
                     onEnded = { playNext() },
-                    onBack = onBack,
+                    onBack = { leavePlayer() },
                     onFallback = { reason -> viewModel.useProviderPlayer(reason) },
                     hasNext = viewModel.nextRef() != null,
                     onNext = { playNext() },
@@ -202,7 +220,7 @@ fun PlayerScreen(
                         .padding(8.dp)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.35f))
-                        .tapClickable { onBack() }
+                        .tapClickable { leavePlayer() }
                         .padding(8.dp)
                         .size(20.dp),
                 )

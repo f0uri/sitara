@@ -109,6 +109,7 @@
     <string name="watch_views">مشاهدة</string>
     <string name="watch_share">مشاركة</string>
     <string name="watch_related">اللي من بعد</string>
+    <string name="mini_close">سد النافذة</string>
     <string name="player_fullscreen">الشاشة الكبيرة</string>
     <string name="player_settings">إعدادات المشغّل</string>
     <string name="player_loop">إعادة الفيديو</string>

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +40,8 @@ import com.youssef.sitara.ui.library.LibraryScreen
 import com.youssef.sitara.ui.player.PlayerScreen
 import com.youssef.sitara.ui.settings.SettingsScreen
 import com.youssef.sitara.ui.theme.SitaraTheme
+import com.youssef.sitara.data.MiniPlayer
+import com.youssef.sitara.ui.player.MiniPlayerHost
 import com.youssef.sitara.ui.theme.sitaraColors
 import com.youssef.sitara.util.LocaleHelper
 
@@ -107,6 +111,7 @@ fun SitaraApp(container: AppContainer) {
             }
         }
     }
+
 }
 
 private const val ROUTE_HOME = "home"
@@ -138,6 +143,7 @@ private fun MainNavigation(
         launchSingleTop = true
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = sitaraColors().bg,
         bottomBar = {
@@ -237,5 +243,26 @@ private fun MainNavigation(
                 )
             }
         }
+    }
+
+    val mini by MiniPlayer.session.collectAsState()
+    mini?.let { session ->
+        MiniPlayerHost(
+            session = session,
+            onOpen = { open ->
+                MiniPlayer.stop()
+                val target = open.pageUrl
+                if (target != null) {
+                    nav.navigate("tube/${android.net.Uri.encode(target)}") { launchSingleTop = true }
+                } else {
+                    nav.navigate("player/${open.videoId}") { launchSingleTop = true }
+                }
+            },
+            onClose = { MiniPlayer.stop() },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 12.dp, bottom = 88.dp),
+        )
+    }
     }
 }
