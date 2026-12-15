@@ -136,4 +136,6 @@
     <string name="settings_preview_wifi">Preview on Wi-Fi only</string>
     <string name="settings_preview_wifi_note">Turn off to allow mobile data</string>
     <string name="preview_sound">Sound</string>
+    <string name="player_stuck">This video will not start here.</string>
+    <string name="player_stuck_other">Try the other player</string>
 </resources>

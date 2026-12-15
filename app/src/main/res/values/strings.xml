@@ -136,4 +136,6 @@
     <string name="settings_preview_wifi">المعاينة غير ف الويفي</string>
     <string name="settings_preview_wifi_note">طفيها باش تشتغل حتى بالداتا</string>
     <string name="preview_sound">الصوت</string>
+    <string name="player_stuck">الفيديو ما بغاش يتشغّل هنا.</string>
+    <string name="player_stuck_other">جرّب المشغّل الآخر</string>
 </resources>

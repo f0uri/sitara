@@ -52,6 +52,9 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -85,6 +88,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.compose.ui.text.style.TextAlign
 import com.youssef.sitara.R
 import com.youssef.sitara.data.tube.ResolvedStream
 import com.youssef.sitara.data.tube.StreamResolver
@@ -127,6 +131,9 @@ fun NativePlayer(
     var durationMs by remember { mutableStateOf(0L) }
     var buffering by remember { mutableStateOf(true) }
     var firstFrame by remember { mutableStateOf(false) }
+    /** True when the player says it is ready but has never painted a frame. That is a black
+     *  screen with no error, so it gets said out loud instead. */
+    var noFrame by remember { mutableStateOf(false) }
     var speed by remember { mutableStateOf(initialSpeed) }
     var showRemaining by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(PlayerMenu.NONE) }
@@ -315,6 +322,44 @@ fun NativePlayer(
         }
         if (!firstFrame) {
             Box(modifier = Modifier.fillMaxSize().background(Color.Black))
+        }
+
+        // A player that reaches ready but never paints a frame looks exactly like a bug: black,
+        // no spinner, no error. After twelve seconds we stop pretending and say so.
+        LaunchedEffect(stream.masterUrl) {
+            noFrame = false
+            kotlinx.coroutines.delay(12_000)
+            noFrame = !firstFrame
+        }
+        if (noFrame && !firstFrame) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.85f))
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.player_stuck),
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontFamily = IosFonts,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.player_stuck_other),
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontFamily = IosFonts,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(IosColors.Accent)
+                        .playerTap { onFallback("no_first_frame") }
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                )
+            }
         }
 
         // ---- gestures over the picture ------------------------------------------------

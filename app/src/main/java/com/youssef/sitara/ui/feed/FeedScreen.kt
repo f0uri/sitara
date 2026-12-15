@@ -79,6 +79,7 @@ import com.youssef.sitara.ui.theme.tapClickable
  * Tapping a card opens the app's own player, and the feed's own order becomes the queue the
  * player autoplays through.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun FeedScreen(
     container: AppContainer,
@@ -174,6 +175,11 @@ fun FeedScreen(
                         if (items.isNotEmpty() && last >= items.size - 6) viewModel.loadMore()
                     }
                 }
+                androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                    isRefreshing = state.loading && items.isNotEmpty(),
+                    onRefresh = { viewModel.advance() },
+                    modifier = Modifier.fillMaxSize(),
+                ) {
                 LazyVerticalGrid(
                     state = gridState,
                     columns = GridCells.Fixed(3),
@@ -219,6 +225,7 @@ fun FeedScreen(
                             }
                         }
                     }
+                }
                 }
             }
         }

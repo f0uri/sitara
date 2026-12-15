@@ -45,7 +45,16 @@ class FeedViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /** Pull to refresh, and the entry point after a long pause: the tab starts again. */
+    /**
+     * Pull to refresh inside a session: the next page of the same source, appended, with the
+     * cursor moving on. He never has to restart the app to see different videos.
+     */
+    fun advance() {
+        if (busy) return
+        loadMore()
+    }
+
+    /** The tab starts again from the source's first page: used by the retry, not by the pull. */
     fun refresh() {
         val tab = _state.value.tab
         container.feed.reset(tab)
