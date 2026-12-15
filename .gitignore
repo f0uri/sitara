@@ -10,3 +10,9 @@ captures/
 *.apk
 *.aab
 .kotlin/
+
+# Release signing material must never be committed.
+keystore/
+*.jks
+*.keystore
+keystore.properties
