@@ -112,14 +112,23 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
         if (relatedBusy || relatedEnd) return
         relatedBusy = true
         viewModelScope.launch {
-            val page = container.settings.relatedNextPage
-            container.settings.relatedNextPage = if (page >= 6) 2 else page + 1
             val fromQueue = FeedQueue.refs().mapNotNull { it.removePrefix("id:").toLongOrNull() }.toSet()
-            val more = runCatching {
-                container.repository.related(video, page, exclude = fromQueue)
-            }.getOrDefault(emptyList())
-            _related.value = (_related.value + more).distinctBy { it.id }
-            if (more.isEmpty()) relatedEnd = true
+            // A page with nothing new is not an answer: walk on, up to five pages.
+            var attempts = 0
+            var added = 0
+            while (attempts < 5) {
+                val page = container.settings.relatedNextPage
+                container.settings.relatedNextPage = if (page >= 6) 2 else page + 1
+                val more = runCatching {
+                    container.repository.related(video, page, exclude = fromQueue)
+                }.getOrDefault(emptyList())
+                val before = _related.value.size
+                _related.value = (_related.value + more).distinctBy { it.id }
+                added = _related.value.size - before
+                if (added > 0 || more.isEmpty()) break
+                attempts += 1
+            }
+            if (added == 0) relatedEnd = true
             relatedBusy = false
         }
     }

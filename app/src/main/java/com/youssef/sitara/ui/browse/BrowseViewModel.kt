@@ -150,12 +150,24 @@ class BrowseViewModel(private val container: AppContainer) : ViewModel() {
             _state.value = _state.value.copy(loadingMore = true)
             val next = _state.value.query.nextPage()
             if (next.search.isNotBlank()) {
-                val results = runCatching { container.search.search(next.search, page = next.page) }
-                    .getOrDefault(com.youssef.sitara.data.search.SearchResults())
+                // A page with nothing new is not an answer: walk on, up to five pages.
+                var query = next
+                var results = com.youssef.sitara.data.search.SearchResults()
+                var attempts = 0
+                while (attempts < 5) {
+                    results = runCatching { container.search.search(query.search, page = query.page) }
+                        .getOrDefault(com.youssef.sitara.data.search.SearchResults())
+                    val before = _state.value.hits.map { it.title }.toSet()
+                    if (results.hits.any { it.title !in before } || !results.hasMore) break
+                    query = query.nextPage()
+                    attempts += 1
+                }
                 _state.value = _state.value.copy(
                     loadingMore = false,
-                    query = next,
-                    hits = _state.value.hits + results.hits,
+                    query = query,
+                    hits = _state.value.hits + results.hits.filterNot { hit ->
+                        _state.value.hits.any { it.title == hit.title }
+                    },
                     endReached = !results.hasMore,
                 )
                 return@launch
