@@ -139,4 +139,7 @@
     <string name="player_stuck">الفيديو ما بغاش يتشغّل هنا.</string>
     <string name="player_stuck_other">جرّب المشغّل الآخر</string>
     <string name="list_end">وصلنا لآخر شي ف هاد المصدر.</string>
+    <string name="browser_forward">قدّام</string>
+    <string name="browser_reload">عاود حمّل</string>
+    <string name="tab_browser">تصفّح</string>
 </resources>

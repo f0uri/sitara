@@ -67,5 +67,16 @@ enum class TubeSite(
 
     companion object {
         fun forUrl(url: String): TubeSite? = entries.firstOrNull { it.owns(url) }
+
+        /** True for a page that is one video, on any of the sites. */
+        fun isVideoPage(url: String): Boolean {
+            val site = forUrl(url) ?: return false
+            val path = runCatching { java.net.URI(url).path ?: "" }.getOrDefault("")
+            return when (site) {
+                XVIDEOS -> path.startsWith("/video.") || path.startsWith("/video-")
+                XNXX -> path.startsWith("/video-")
+                PORNHUB -> url.contains("view_video.php") || path.startsWith("/view_video")
+            }
+        }
     }
 }

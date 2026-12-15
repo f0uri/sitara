@@ -139,4 +139,7 @@
     <string name="player_stuck">This video will not start here.</string>
     <string name="player_stuck_other">Try the other player</string>
     <string name="list_end">That is the end of this source.</string>
+    <string name="browser_forward">Forward</string>
+    <string name="browser_reload">Reload</string>
+    <string name="tab_browser">Browse sites</string>
 </resources>

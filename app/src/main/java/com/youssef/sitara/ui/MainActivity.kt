@@ -42,6 +42,7 @@ import com.youssef.sitara.ui.settings.SettingsScreen
 import com.youssef.sitara.ui.theme.SitaraTheme
 import com.youssef.sitara.data.MiniPlayer
 import com.youssef.sitara.ui.player.MiniPlayerHost
+import com.youssef.sitara.ui.browser.BrowserModeScreen
 import com.youssef.sitara.ui.theme.sitaraColors
 import com.youssef.sitara.util.LocaleHelper
 
@@ -121,6 +122,7 @@ private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_PLAYER = "player/{id}"
 private const val ROUTE_FEED = "feed"
 private const val ROUTE_TUBE = "tube/{url}"
+private const val ROUTE_BROWSER = "browser"
 
 @Composable
 private fun MainNavigation(
@@ -132,7 +134,7 @@ private fun MainNavigation(
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route ?: ROUTE_HOME
     val onTab = route == ROUTE_HOME || route.startsWith("browse") || route == ROUTE_LIBRARY ||
-        route == ROUTE_FEED
+        route == ROUTE_FEED || route == ROUTE_BROWSER
 
     fun openPlayer(id: Long) = nav.navigate("player/$id")
 
@@ -154,6 +156,7 @@ private fun MainNavigation(
                             route.startsWith("browse") -> SitaraTab.BROWSE
                             route == ROUTE_FEED -> SitaraTab.FEED
                             route == ROUTE_LIBRARY -> SitaraTab.LIBRARY
+                            route == ROUTE_BROWSER -> SitaraTab.BROWSER
                             else -> SitaraTab.HOME
                         },
                         onTabSelected = { tab ->
@@ -162,6 +165,7 @@ private fun MainNavigation(
                                 SitaraTab.BROWSE -> "browse"
                                 SitaraTab.FEED -> ROUTE_FEED
                                 SitaraTab.LIBRARY -> ROUTE_LIBRARY
+                                SitaraTab.BROWSER -> ROUTE_BROWSER
                             }
                             nav.navigate(target) {
                                 popUpTo(ROUTE_HOME) { saveState = true }
@@ -212,6 +216,13 @@ private fun MainNavigation(
                     onBack = { nav.popBackStack() },
                     onNext = { id -> playNextInPlace("player/$id") },
                     onNextUrl = { url -> playNextInPlace("tube/${android.net.Uri.encode(url)}") },
+                )
+            }
+            composable(ROUTE_BROWSER) {
+                BrowserModeScreen(
+                    container = container,
+                    onOpenVideo = { url -> openTube(url) },
+                    onLeave = { nav.navigate(ROUTE_HOME) { launchSingleTop = true } },
                 )
             }
             composable(ROUTE_LIBRARY) {
