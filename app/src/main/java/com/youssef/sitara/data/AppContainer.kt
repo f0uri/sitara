@@ -61,18 +61,8 @@ class AppContainer(context: Context) {
     /** The endless feed: two tabs, one page at a time, each tab continuing where it stopped. */
     val feed = FeedRepository(
         resolver = tube,
-        startPage = { tab ->
-            when (tab) {
-                FeedTab.ARABIC -> settings.arabNextPage
-                FeedTab.HENTAI -> settings.hentaiNextPage
-            }
-        },
-        onPageUsed = { tab, next ->
-            when (tab) {
-                FeedTab.ARABIC -> settings.arabNextPage = next
-                FeedTab.HENTAI -> settings.hentaiNextPage = next
-            }
-        },
+        pageCursor = { key -> settings.pageCursor(key) },
+        setPageCursor = { key, page -> settings.setPageCursor(key, page) },
     )
 
     /** One search across the catalogue and every site, merged and ranked. */

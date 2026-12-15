@@ -74,6 +74,14 @@ class SettingsStore(context: Context) {
         get() = prefs.getInt(KEY_RELATED_PAGE, 2).coerceAtLeast(1)
         set(value) = prefs.edit().putInt(KEY_RELATED_PAGE, value.coerceAtLeast(1)).apply()
 
+    /** A page cursor per list and per source, so no page is ever asked for twice. */
+    fun pageCursor(key: String): Int =
+        prefs.getInt("page_" + key, 1).coerceAtLeast(1)
+
+    fun setPageCursor(key: String, page: Int) {
+        prefs.edit().putInt("page_" + key, page.coerceAtLeast(1)).apply()
+    }
+
     var language: String
         get() = prefs.getString(LocaleHelper.KEY_LANGUAGE, LocaleHelper.DEFAULT_LANGUAGE)
             ?: LocaleHelper.DEFAULT_LANGUAGE

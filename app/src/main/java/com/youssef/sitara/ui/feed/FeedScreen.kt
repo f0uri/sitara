@@ -210,6 +210,20 @@ fun FeedScreen(
                             onClick = { onOpen(item.pageUrl) },
                         )
                     }
+                    if (state.exhausted && items.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                text = stringResource(R.string.list_end),
+                                color = colors.mute,
+                                fontSize = 12.sp,
+                                fontFamily = IosFonts,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 16.dp),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
+                        }
+                    }
                     if (!state.exhausted && items.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Box(

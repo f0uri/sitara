@@ -138,4 +138,5 @@
     <string name="preview_sound">Sound</string>
     <string name="player_stuck">This video will not start here.</string>
     <string name="player_stuck_other">Try the other player</string>
+    <string name="list_end">That is the end of this source.</string>
 </resources>
