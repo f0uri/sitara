@@ -7,6 +7,26 @@ because that is what keeps the API free and what its terms require.
 
 Kotlin, Jetpack Compose, one module, no database, no analytics, no notifications.
 
+
+## Release signing
+
+Nothing that signs a release is in this repository. CI reads four repository secrets -
+`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and
+`RELEASE_KEY_PASSWORD` - decodes the keystore into the runner's temp directory, signs the APK, and
+deletes the decoded file straight after the build. The certificate has not changed, so an update
+still installs over the version before it.
+
+A local release build signs from an untracked `keystore.properties` at the repo root:
+
+```
+storeFile=/absolute/path/to/release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+Without those secrets or that file, `assembleRelease` produces an unsigned APK.
+
 ## What it does
 
 - **Browse and search** AdultEmbed's catalogue (438,209 videos at the time of writing):
@@ -52,9 +72,9 @@ Golden set: AGP 8.7.3, Gradle 8.9, JDK 17, compileSdk/targetSdk 35, minSdk 26.
 ```
 
 CI runs the tests, then lint, then builds and publishes the APK to this repository's releases
-when `main` moves. The signing key is committed with the project on purpose (see
-`app/build.gradle.kts`): a build needs no secret, and every release is signed with the same key
-so an update installs over the previous version instead of asking for an uninstall.
+when `main` moves. The signing key is not in the repository: CI signs from repository secrets, so
+every release is signed with the same certificate and an update installs over the previous version
+instead of asking for an uninstall (see Release signing).
 
 ## Updates
 
