@@ -30,6 +30,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     private var started = false
     private var busy = false
+    /** How many pages this load has walked while looking for something new. */
+    private var walk = 0
     private var rotationJob: kotlinx.coroutines.Job? = null
     private var rotationPage = 1
 
@@ -105,11 +107,20 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 container.repository.home(BrowseQuery.ORIENTATION_ALL, page)
             }.getOrNull()
             val fresh = rows?.newest.orEmpty()
+            val before = _state.value.items.size
             val items = when {
                 rows == null -> _state.value.items
                 page <= 1 -> fresh
                 else -> (_state.value.items + fresh).distinctBy { it.id }
             }
+            // A page with nothing new is not an answer: walk on, up to five pages.
+            if (rows != null && items.size == before && fresh.isNotEmpty() && walk < 5) {
+                walk += 1
+                busy = false
+                load(first = false, page = page + 1)
+                return@launch
+            }
+            if (rows != null) walk = 0
             if (rows != null && page <= 1) container.homeCache.write(rows)
             if (rows != null) container.settings.homeNextPage = if (page >= 8) 1 else page + 1
             _state.value = _state.value.copy(

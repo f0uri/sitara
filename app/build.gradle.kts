@@ -32,8 +32,8 @@ android {
         applicationId = "com.youssef.sitara"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 9
-        versionName = "1.4.3"
+        versionCode = 10
+        versionName = "1.4.4"
         vectorDrawables { useSupportLibrary = true }
         // Arabic is the default UI, English the second. No other locale ships.
         resConfigs("ar", "en")
