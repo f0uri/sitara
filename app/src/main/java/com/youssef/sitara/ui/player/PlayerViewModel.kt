@@ -92,6 +92,7 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
      */
     private fun loadRelated(video: Video?) = viewModelScope.launch {
         _related.value = emptyList()
+        relatedEnd = false
         if (video == null) return@launch
         val page = container.settings.relatedNextPage
         container.settings.relatedNextPage = if (page >= 6) 2 else page + 1
@@ -100,6 +101,27 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
             .toSet()
         _related.value = runCatching { container.repository.related(video, page, exclude = fromQueue) }
             .getOrDefault(emptyList())
+    }
+
+    private var relatedBusy = false
+    private var relatedEnd = false
+
+    /** The next page of the same query, appended, as he nears the bottom of the watch grid. */
+    fun loadMoreRelated() {
+        val video = _watch.value ?: return
+        if (relatedBusy || relatedEnd) return
+        relatedBusy = true
+        viewModelScope.launch {
+            val page = container.settings.relatedNextPage
+            container.settings.relatedNextPage = if (page >= 6) 2 else page + 1
+            val fromQueue = FeedQueue.refs().mapNotNull { it.removePrefix("id:").toLongOrNull() }.toSet()
+            val more = runCatching {
+                container.repository.related(video, page, exclude = fromQueue)
+            }.getOrDefault(emptyList())
+            _related.value = (_related.value + more).distinctBy { it.id }
+            if (more.isEmpty()) relatedEnd = true
+            relatedBusy = false
+        }
     }
 
     fun currentVideoId(): Long = videoId

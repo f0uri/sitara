@@ -330,6 +330,21 @@ fun NativePlayer(
             noFrame = false
             kotlinx.coroutines.delay(12_000)
             noFrame = !firstFrame
+            if (noFrame) {
+                // The app's own log only: which variant and which codec, so the next report says
+                // whether it was the decoder or the transfer.
+                val format = player.currentTracks.groups
+                    .firstOrNull { it.type == C.TRACK_TYPE_VIDEO }
+                    ?.let { group -> if (group.length > 0) group.getTrackFormat(0) else null }
+                android.util.Log.w(
+                    "SitaraPlayer",
+                    "no first frame after 12s: site=" + stream.site.id +
+                        " codec=" + (format?.sampleMimeType ?: "none") +
+                        " size=" + (format?.width ?: 0) + "x" + (format?.height ?: 0) +
+                        " state=" + player.playbackState +
+                        " error=" + (error ?: "none"),
+                )
+            }
         }
         if (noFrame && !firstFrame) {
             Column(

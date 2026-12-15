@@ -230,7 +230,18 @@ fun PlayerScreen(
         }
 
         // ---- the page under it: title, line, actions, then the rest as a grid ----------
+        val watchGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+        LaunchedEffect(watchGridState, catalogueRelated.size) {
+            androidx.compose.runtime.snapshotFlow {
+                watchGridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            }.collect { last ->
+                if (catalogueRelated.isNotEmpty() && last >= catalogueRelated.size - 4) {
+                    viewModel.loadMoreRelated()
+                }
+            }
+        }
         LazyVerticalGrid(
+            state = watchGridState,
             columns = GridCells.Fixed(3),
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
