@@ -74,6 +74,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getInt(KEY_RELATED_PAGE, 2).coerceAtLeast(1)
         set(value) = prefs.edit().putInt(KEY_RELATED_PAGE, value.coerceAtLeast(1)).apply()
 
+    /** The browsing tab asks for the site's desktop layout unless he turns it off. */
+    var desktopSites: Boolean
+        get() = prefs.getBoolean(KEY_DESKTOP_SITES, true)
+        set(value) = prefs.edit().putBoolean(KEY_DESKTOP_SITES, value).apply()
+
     /** A page cursor per list and per source, so no page is ever asked for twice. */
     fun pageCursor(key: String): Int =
         prefs.getInt("page_" + key, 1).coerceAtLeast(1)
@@ -107,6 +112,7 @@ class SettingsStore(context: Context) {
         private const val KEY_DISCREET = "discreet_mode"
         private const val KEY_NEUTRAL_LABEL = "neutral_label"
         private const val KEY_OPEN_IN_BROWSER = "open_in_browser"
+        private const val KEY_DESKTOP_SITES = "desktop_sites"
         private const val KEY_HOME_PAGE = "home_next_page"
         private const val KEY_ARAB_PAGE = "arab_next_page"
         private const val KEY_HENTAI_PAGE = "hentai_next_page"

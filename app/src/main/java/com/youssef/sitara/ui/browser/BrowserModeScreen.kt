@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +73,7 @@ fun BrowserModeScreen(
     var sites by remember { mutableStateOf(store.load()) }
     var currentId by remember { mutableStateOf(sites.firstOrNull()?.id) }
     var managing by remember { mutableStateOf(false) }
+    var desktop by remember { mutableStateOf(container.settings.desktopSites) }
     var progress by remember { mutableStateOf(0f) }
     var loading by remember { mutableStateOf(true) }
     var canBack by remember { mutableStateOf(false) }
@@ -88,10 +90,18 @@ fun BrowserModeScreen(
                 javaScriptEnabled = true
                 domStorageEnabled = true
                 mediaPlaybackRequiresUserGesture = true
-                useWideViewPort = true
-                loadWithOverviewMode = true
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                userAgentString = WebSettings.getDefaultUserAgent(context)
+                // Pinch to zoom: the desktop layout is small on a phone screen.
+                setSupportZoom(true)
+                builtInZoomControls = true
+                displayZoomControls = false
+                val profile = BrowserProfile.viewport(desktop)
+                useWideViewPort = profile.wideViewport
+                loadWithOverviewMode = profile.overviewMode
+                userAgentString = BrowserProfile.userAgent(
+                    desktop,
+                    WebSettings.getDefaultUserAgent(context),
+                )
             }
             settings.javaScriptCanOpenWindowsAutomatically = false
             webChromeClient = object : WebChromeClient() {
@@ -154,6 +164,22 @@ fun BrowserModeScreen(
             }
             sites.firstOrNull()?.let { loadUrl(it.url) }
         }
+    }
+
+    LaunchedEffect(desktop) {
+        val profile = BrowserProfile.viewport(desktop)
+        webView.settings.apply {
+            useWideViewPort = profile.wideViewport
+            loadWithOverviewMode = profile.overviewMode
+            userAgentString = BrowserProfile.userAgent(
+                desktop,
+                WebSettings.getDefaultUserAgent(context),
+            )
+            setSupportZoom(profile.supportZoom)
+            builtInZoomControls = profile.builtInZoom
+            displayZoomControls = false
+        }
+        webView.reload()
     }
 
     DisposableEffect(webView) {
@@ -254,6 +280,11 @@ fun BrowserModeScreen(
             Box(modifier = Modifier.fillMaxHeight(0.7f)) {
                 SiteManagerSheet(
                     sites = sites,
+                    desktop = desktop,
+                    onDesktopChange = { value ->
+                        desktop = value
+                        container.settings.desktopSites = value
+                    },
                     onSitesChange = { next ->
                         sites = next
                         store.save(next)

@@ -151,4 +151,6 @@
     <string name="sites_label">Label</string>
     <string name="sites_empty">No sites yet. Add one to start.</string>
     <string name="sites_manage">Manage sites</string>
+    <string name="sites_desktop">Desktop layout</string>
+    <string name="sites_desktop_note">Sites load as they do on a computer. Turn off for the mobile version.</string>
 </resources>

@@ -151,4 +151,6 @@
     <string name="sites_label">السمية</string>
     <string name="sites_empty">ما كاين حتى موقع. زيد واحد باش تبدا.</string>
     <string name="sites_manage">بدّل المواقع</string>
+    <string name="sites_desktop">نسخة الديسكتوب</string>
+    <string name="sites_desktop_note">الموقع كيتحمّل بحال ف الحاسوب. طفيها إلا بغيت نسخة الموبايل.</string>
 </resources>

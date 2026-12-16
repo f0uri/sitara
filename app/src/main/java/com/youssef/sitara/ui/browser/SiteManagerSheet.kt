@@ -48,6 +48,8 @@ import com.youssef.sitara.ui.theme.tapClickable
 @Composable
 fun SiteManagerSheet(
     sites: List<SiteEntry>,
+    desktop: Boolean,
+    onDesktopChange: (Boolean) -> Unit,
     onSitesChange: (List<SiteEntry>) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -90,6 +92,29 @@ fun SiteManagerSheet(
                         .tapClickable { onDismiss() }
                         .padding(8.dp)
                         .size(20.dp),
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.sites_desktop),
+                        color = colors.ink,
+                        fontSize = 14.sp,
+                        fontFamily = IosFonts,
+                    )
+                    Text(
+                        text = stringResource(R.string.sites_desktop_note),
+                        color = colors.mute,
+                        fontSize = 11.sp,
+                        fontFamily = IosFonts,
+                    )
+                }
+                com.youssef.sitara.ui.theme.SitaraSwitch(
+                    checked = desktop,
+                    onCheckedChange = onDesktopChange,
                 )
             }
             if (sites.isEmpty()) {
