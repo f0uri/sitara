@@ -142,4 +142,13 @@
     <string name="browser_forward">Forward</string>
     <string name="browser_reload">Reload</string>
     <string name="tab_browser">Browse sites</string>
+    <string name="sites_title">Sites</string>
+    <string name="sites_add">Add a site</string>
+    <string name="sites_address">Address</string>
+    <string name="sites_save">Save</string>
+    <string name="sites_cancel">Cancel</string>
+    <string name="sites_rename">Rename</string>
+    <string name="sites_label">Label</string>
+    <string name="sites_empty">No sites yet. Add one to start.</string>
+    <string name="sites_manage">Manage sites</string>
 </resources>

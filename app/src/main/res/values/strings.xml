@@ -142,4 +142,13 @@
     <string name="browser_forward">قدّام</string>
     <string name="browser_reload">عاود حمّل</string>
     <string name="tab_browser">تصفّح</string>
+    <string name="sites_title">المواقع</string>
+    <string name="sites_add">زيد موقع</string>
+    <string name="sites_address">العنوان</string>
+    <string name="sites_save">سجّل</string>
+    <string name="sites_cancel">لا</string>
+    <string name="sites_rename">بدّل السمية</string>
+    <string name="sites_label">السمية</string>
+    <string name="sites_empty">ما كاين حتى موقع. زيد واحد باش تبدا.</string>
+    <string name="sites_manage">بدّل المواقع</string>
 </resources>

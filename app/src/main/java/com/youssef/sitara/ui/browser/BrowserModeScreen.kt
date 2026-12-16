@@ -43,6 +43,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.youssef.sitara.data.store.SiteStore
+import androidx.compose.material.icons.filled.Settings
 import com.youssef.sitara.R
 import com.youssef.sitara.data.AppContainer
 import com.youssef.sitara.data.tube.TubeSite
@@ -63,7 +68,10 @@ fun BrowserModeScreen(
 ) {
     val context = LocalContext.current
     val colors = sitaraColors()
-    var section by remember { mutableStateOf(Section.ARABIC) }
+    val store = remember { SiteStore(context) }
+    var sites by remember { mutableStateOf(store.load()) }
+    var currentId by remember { mutableStateOf(sites.firstOrNull()?.id) }
+    var managing by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0f) }
     var loading by remember { mutableStateOf(true) }
     var canBack by remember { mutableStateOf(false) }
@@ -90,6 +98,18 @@ fun BrowserModeScreen(
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                     progress = newProgress / 100f
                     loading = newProgress < 100
+                }
+
+                override fun onReceivedTitle(view: WebView?, title: String?) {
+                    val id = currentId ?: return
+                    val site = sites.firstOrNull { it.id == id } ?: return
+                    val clean = title?.trim()?.take(28).orEmpty()
+                    if (clean.isEmpty()) return
+                    if (site.label == SiteStore.hostOf(site.url)) {
+                        val next = sites.map { if (it.id == id) it.copy(label = clean) else it }
+                        sites = next
+                        store.save(next)
+                    }
                 }
 
                 override fun onCreateWindow(
@@ -132,7 +152,7 @@ fun BrowserModeScreen(
                     canForward = view?.canGoForward() == true
                 }
             }
-            loadUrl(section.startUrl)
+            sites.firstOrNull()?.let { loadUrl(it.url) }
         }
     }
 
@@ -161,19 +181,26 @@ fun BrowserModeScreen(
             ChromeButton(Icons.AutoMirrored.Filled.ArrowForward, R.string.browser_forward, canForward) {
                 if (webView.canGoForward()) webView.goForward()
             }
-            ChromeButton(Icons.Filled.Refresh, R.string.browser_reload, true) {
+            ChromeButton(Icons.Filled.Refresh, R.string.browser_reload, sites.isNotEmpty()) {
                 webView.reload()
             }
-            Box(modifier = Modifier.weight(1f))
-            Section.entries.forEach { entry ->
-                SectionChip(
-                    text = stringResource(entry.label),
-                    selected = entry == section,
-                    onClick = {
-                        section = entry
-                        webView.loadUrl(entry.startUrl)
-                    },
-                )
+            LazyRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                items(sites, key = { it.id }) { site ->
+                    SectionChip(
+                        text = site.label,
+                        selected = site.id == currentId,
+                        onClick = {
+                            currentId = site.id
+                            webView.loadUrl(site.url)
+                        },
+                    )
+                }
+            }
+            ChromeButton(Icons.Filled.Settings, R.string.sites_manage, true) {
+                managing = true
             }
         }
         if (loading) {
@@ -183,17 +210,63 @@ fun BrowserModeScreen(
                 modifier = Modifier.fillMaxWidth().height(2.dp),
             )
         }
-        AndroidView(
-            factory = { webView },
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (sites.isEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.sites_empty),
+                    color = colors.mute,
+                    fontSize = 14.sp,
+                    fontFamily = IosFonts,
+                )
+                Text(
+                    text = stringResource(R.string.sites_add),
+                    color = colors.on,
+                    fontSize = 14.sp,
+                    fontFamily = IosFonts,
+                    modifier = Modifier
+                        .padding(top = 14.dp)
+                        .clip(CircleShape)
+                        .background(colors.acc)
+                        .tapClickable { managing = true }
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                )
+            }
+        } else {
+            AndroidView(
+                factory = { webView },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
-}
 
-/** The two listings the browser opens on. */
-enum class Section(val label: Int, val startUrl: String) {
-    ARABIC(R.string.feed_tab_arabic, TubeSite.XVIDEOS.arabUrl),
-    HENTAI(R.string.feed_tab_hentai, TubeSite.XVIDEOS.hentaiUrl),
+    if (managing) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f))
+                .tapClickable { managing = false },
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Box(modifier = Modifier.fillMaxHeight(0.7f)) {
+                SiteManagerSheet(
+                    sites = sites,
+                    onSitesChange = { next ->
+                        sites = next
+                        store.save(next)
+                        if (next.none { it.id == currentId }) {
+                            currentId = next.firstOrNull()?.id
+                            next.firstOrNull()?.let { webView.loadUrl(it.url) }
+                        }
+                    },
+                    onDismiss = { managing = false },
+                )
+            }
+        }
+    }
 }
 
 @Composable
