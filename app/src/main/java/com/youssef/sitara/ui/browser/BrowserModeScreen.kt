@@ -74,6 +74,7 @@ fun BrowserModeScreen(
     var currentId by remember { mutableStateOf(sites.firstOrNull()?.id) }
     var managing by remember { mutableStateOf(false) }
     var desktop by remember { mutableStateOf(container.settings.desktopSites) }
+    var challengedHost by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableStateOf(0f) }
     var loading by remember { mutableStateOf(true) }
     var canBack by remember { mutableStateOf(false) }
@@ -156,6 +157,20 @@ fun BrowserModeScreen(
                     canForward = view?.canGoForward() == true
                 }
 
+                override fun onReceivedHttpError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    errorResponse: WebResourceResponse?,
+                ) {
+                    val code = errorResponse?.statusCode ?: return
+                    if (request?.isForMainFrame != true) return
+                    if (code == 403 || code == 429 || code == 503) {
+                        challengedHost = runCatching {
+                            java.net.URI(view?.url ?: "").host
+                        }.getOrNull()
+                    }
+                }
+
                 override fun onPageFinished(view: WebView?, url: String?) {
                     loading = false
                     canBack = view?.canGoBack() == true
@@ -184,6 +199,17 @@ fun BrowserModeScreen(
 
     DisposableEffect(webView) {
         onDispose {
+            // Private by default: nothing from this tab survives it, unless he asked for one site.
+            val host = runCatching { java.net.URI(webView.url ?: "").host }.getOrNull()
+            val keep = host != null && container.settings.siteCookiesAllowed(host)
+            if (!keep) {
+                runCatching { android.webkit.CookieManager.getInstance().removeAllCookies(null) }
+                runCatching { android.webkit.WebStorage.getInstance().deleteAllData() }
+                webView.clearCache(true)
+                webView.clearHistory()
+                webView.clearFormData()
+                runCatching { android.webkit.CookieManager.getInstance().flush() }
+            }
             webView.stopLoading()
             webView.destroy()
         }
@@ -220,6 +246,16 @@ fun BrowserModeScreen(
                         selected = site.id == currentId,
                         onClick = {
                             currentId = site.id
+                            challengedHost = null
+                            // A different site starts clean: no cookies, no storage, no cache.
+                            val previous = runCatching { java.net.URI(webView.url ?: "").host }
+                                .getOrNull()
+                            if (previous == null || !container.settings.siteCookiesAllowed(previous)) {
+                                runCatching { android.webkit.CookieManager.getInstance().removeAllCookies(null) }
+                                runCatching { android.webkit.WebStorage.getInstance().deleteAllData() }
+                                webView.clearCache(true)
+                                webView.clearFormData()
+                            }
                             webView.loadUrl(site.url)
                         },
                     )
@@ -227,6 +263,39 @@ fun BrowserModeScreen(
             }
             ChromeButton(Icons.Filled.Settings, R.string.sites_manage, true) {
                 managing = true
+            }
+        }
+        challengedHost?.let { host ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.fill)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.browser_private_note),
+                    color = colors.mute,
+                    fontSize = 11.sp,
+                    fontFamily = IosFonts,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.browser_remember),
+                    color = colors.on,
+                    fontSize = 11.sp,
+                    fontFamily = IosFonts,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.acc)
+                        .tapClickable {
+                            container.settings.allowSiteCookies(host, true)
+                            challengedHost = null
+                            webView.reload()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
             }
         }
         if (loading) {

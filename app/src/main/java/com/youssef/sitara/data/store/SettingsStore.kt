@@ -74,6 +74,19 @@ class SettingsStore(context: Context) {
         get() = prefs.getInt(KEY_RELATED_PAGE, 2).coerceAtLeast(1)
         set(value) = prefs.edit().putInt(KEY_RELATED_PAGE, value.coerceAtLeast(1)).apply()
 
+    /**
+     * The browsing tab forgets everything when he leaves it, except for a site he explicitly asked
+     * to remember. Off by default, one host at a time.
+     */
+    fun siteCookiesAllowed(host: String): Boolean =
+        prefs.getStringSet(KEY_COOKIE_HOSTS, emptySet())?.contains(host.lowercase()) == true
+
+    fun allowSiteCookies(host: String, allowed: Boolean) {
+        val current = prefs.getStringSet(KEY_COOKIE_HOSTS, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (allowed) current.add(host.lowercase()) else current.remove(host.lowercase())
+        prefs.edit().putStringSet(KEY_COOKIE_HOSTS, current).apply()
+    }
+
     /** The browsing tab asks for the site's desktop layout unless he turns it off. */
     var desktopSites: Boolean
         get() = prefs.getBoolean(KEY_DESKTOP_SITES, true)
@@ -113,6 +126,7 @@ class SettingsStore(context: Context) {
         private const val KEY_NEUTRAL_LABEL = "neutral_label"
         private const val KEY_OPEN_IN_BROWSER = "open_in_browser"
         private const val KEY_DESKTOP_SITES = "desktop_sites"
+        private const val KEY_COOKIE_HOSTS = "cookie_hosts"
         private const val KEY_HOME_PAGE = "home_next_page"
         private const val KEY_ARAB_PAGE = "arab_next_page"
         private const val KEY_HENTAI_PAGE = "hentai_next_page"
